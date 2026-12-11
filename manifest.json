@@ -1,0 +1,11 @@
+{
+  "display_name": "微信番外工作台",
+  "loading_order": 10,
+  "js": "index.js",
+  "css": "style.css",
+  "author": "WeChat Studio contributors",
+  "version": "0.2.0",
+  "auto_update": true,
+  "minimum_client_version": "1.12.0",
+  "homePage": "https://github.com/lxyxiaoxiao2-cpu/wechat-studio-extension"
+}

@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>微信番外工作台 · 高仿 iOS 微信对聊与短视频制作器</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pinyin-pro@3.26.0/dist/index.js"></script>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Hiragino Sans GB", "Microsoft YaHei", Arial, sans-serif;
+      background-color: #f1f5f9;
+      color: #191919;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .wx-bg { background-color: #EDEDED; background-size: cover; background-position: center; }
+    .wx-header { background-color: rgba(237, 237, 237, 0.92); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 0.5px solid #DCDCDC; }
+    .wx-footer { background-color: #F7F7F7; border-top: 0.5px solid #DCDCDC; }
+    .wx-bubble-left { position: relative; background-color: #FFFFFF; color: #191919; border-radius: 5px; border: 0.5px solid #E5E5E5; word-break: break-word; white-space: pre-wrap; }
+    .wx-bubble-left::before { content: ""; position: absolute; top: 13px; left: -6px; width: 0; height: 0; border-style: solid; border-width: 6px 6px 6px 0; border-color: transparent #E5E5E5 transparent transparent; }
+    .wx-bubble-left::after { content: ""; position: absolute; top: 13.5px; left: -5px; width: 0; height: 0; border-style: solid; border-width: 5.5px 5.5px 5.5px 0; border-color: transparent #FFFFFF transparent transparent; }
+    .wx-bubble-right { position: relative; background-color: #95EC69; color: #191919; border-radius: 5px; word-break: break-word; white-space: pre-wrap; }
+    .wx-bubble-right::after { content: ""; position: absolute; top: 13.5px; right: -5.5px; width: 0; height: 0; border-style: solid; border-width: 5.5px 0 5.5px 6px; border-color: transparent transparent transparent #95EC69; }
+    .wx-avatar { width: 40px; height: 40px; border-radius: 4px; object-fit: cover; flex-shrink: 0; }
+    @keyframes msgPopIn { 0% { opacity: 0; transform: translateY(10px) scale(0.95); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
+    .msg-animate-in { animation: msgPopIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    @keyframes cursorBlink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+    .typing-cursor { display: inline-block; width: 1.5px; height: 16px; background-color: #07C160; margin-left: 1px; vertical-align: middle; animation: cursorBlink 0.85s infinite; }
+    .pinyin-underline { border-bottom: 1.5px dashed #07C160; color: #059669; padding: 0 1px; }
+    .ios-keyboard { background-color: #D1D5DB; max-height: 0px; opacity: 0; overflow: hidden; transition: max-height 0.25s cubic-bezier(0.25, 0.8, 0.25, 1), opacity 0.2s ease; position: relative; }
+    .ios-keyboard.open { max-height: 256px; opacity: 1; }
+    .ios-key { position: relative; background-color: #FFFFFF; color: #111827; border-radius: 5px; box-shadow: 0 1px 0 rgba(0, 0, 0, 0.32); user-select: none; }
+    .ios-key-func { background-color: #AEB4BE; color: #111827; border-radius: 5px; box-shadow: 0 1px 0 rgba(0, 0, 0, 0.32); user-select: none; }
+    .ios-key-send { background-color: #07C160; color: #FFFFFF; border-radius: 5px; box-shadow: 0 1px 0 rgba(0, 0, 0, 0.32); user-select: none; }
+    .ios-key-popup { position: fixed; width: 44px; height: 54px; background-color: #FFFFFF; color: #111827; border-radius: 8px; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.24); border: 1px solid rgba(0, 0, 0, 0.08); font-size: 22px; font-weight: 500; display: flex; align-items: center; justify-content: center; z-index: 60; pointer-events: none; }
+    .wx-drawer-panel { background-color: #F7F7F7; border-top: 0.5px solid #DCDCDC; max-height: 0px; opacity: 0; overflow: hidden; transition: max-height 0.25s ease, opacity 0.2s ease; }
+    .wx-drawer-panel.open { max-height: 235px; opacity: 1; }
+    #wechat-capture.wx-dark { background-color: #111; }
+    .wx-dark .wx-header, .wx-dark .wx-footer, .wx-dark .wx-drawer-panel { background-color: #1E1E1E; border-color: #2a2a2a; }
+    .wx-dark #wxStatusBar, .wx-dark [class*="text-[#191919]"] { color: #D5D5D5; }
+    .wx-dark [class*="border-[#191919]"] { border-color: #D5D5D5; }
+    .wx-dark #footerHomeBar, .wx-dark #statusBatteryFill { background-color: #D5D5D5; }
+    .wx-dark .bg-white, .wx-dark #unreadBadgeDisplay { background-color: #2C2C2C; color: #D5D5D5; }
+    .wx-dark .wx-bubble-left { background-color: #2C2C2C; color: #D5D5D5; border-color: #2C2C2C; }
+    .wx-dark .wx-bubble-left::before, .wx-dark .wx-bubble-left::after { border-right-color: #2C2C2C; }
+    .wx-dark .wx-bubble-right { background-color: #3EB575; color: #111; }
+    .wx-dark .wx-bubble-right::after { border-left-color: #3EB575; }
+    .wx-dark .ios-keyboard { background-color: #2B2B2B; }
+    .wx-dark .ios-key { background-color: #6A6A6A; color: #fff; }
+    .wx-dark .ios-key-func { background-color: #464646; color: #fff; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <div id="iosKeyPopup" class="ios-key-popup hidden">A</div>
+
+  <header id="appHeader" class="bg-white border-b border-slate-200 px-3 sm:px-5 py-2.5 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-[#07C160] flex items-center justify-center text-white shadow-xs shrink-0 font-bold text-sm">微</div>
+        <div>
+          <h1 class="text-sm sm:text-base font-bold text-slate-800 leading-tight">微信番外对聊与短视频制作器</h1>
+          <p class="text-[11px] text-slate-500 hidden sm:block">左边白色=Char · 右边绿色=User · 支持番外背景输入、实时对聊与导出</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button onclick="toggleSound()" id="soundToggleBtn" class="px-2.5 py-1.5 text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer">🔊 音效</button>
+        <button onclick="startDynamicPlayback(true)" class="px-3 py-1.5 text-xs font-semibold text-[#07C160] bg-[#07C160]/10 hover:bg-[#07C160]/20 border border-[#07C160]/30 rounded-lg cursor-pointer">▶ 播放演示</button>
+        <button onclick="exportLongImage()" class="px-2.5 py-1.5 text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer">保存长图</button>
+      </div>
+    </div>
+    <div class="lg:hidden mt-2 pt-2 border-t border-slate-100 grid grid-cols-2 gap-2">
+      <button id="mobileTabPreview" onclick="switchMobileTab('preview')" class="py-1.5 text-xs font-semibold rounded-lg bg-slate-800 text-white cursor-pointer">📱 微信对聊屏幕</button>
+      <button id="mobileTabEditor" onclick="switchMobileTab('editor')" class="py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 cursor-pointer">✏️ 番外设定/剧本 (<span id="mobileTabCount">0</span>)</button>
+    </div>
+  </header>
+
+  <div id="toastBanner" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
+    <div id="toastText" class="bg-slate-900/90 text-white text-xs font-medium px-4 py-2 rounded-full shadow-lg whitespace-nowrap"></div>
+  </div>
+
+  <div id="purePlayFloatingBar" class="fixed top-4 right-4 z-50 hidden items-center gap-2 bg-black/65 backdrop-blur-md text-white px-3 py-1.5 rounded-full shadow-lg border border-white/15">
+    <span id="purePlayStatusLabel" class="text-[11px] font-medium text-emerald-300">正在演示...</span>
+    <button onclick="stopDynamicPlayback()" class="text-xs font-semibold bg-white/20 hover:bg-white/30 px-2.5 py-0.5 rounded-full cursor-pointer">退出演示</button>
+  </div>
+
+  <main id="mainWorkspace" class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+    <!-- 顶部横跨：番外背景输入 & Char/User 规则句控制区 -->
+    <section class="lg:col-span-12 bg-white rounded-2xl p-3.5 sm:p-4 shadow-2xs border border-emerald-200/80">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="px-2 py-0.5 text-[11px] font-bold rounded-md bg-[#07C160]/15 text-[#059669]">番外模式</span>
+          <span class="text-xs font-semibold text-slate-700">左边白色气泡 = <b id="ruleCharLabel">Char</b> ｜ 右边绿色气泡 = <b id="ruleUserLabel">User</b></span>
+        </div>
+        <button type="button" onclick="toggleRpPanelBody()" id="rpPanelToggleBtn" class="text-xs text-slate-500 hover:text-slate-800 underline cursor-pointer">收起设定</button>
+      </div>
+
+      <div id="rpPanelBody" class="mt-3 grid grid-cols-1 md:grid-cols-2 gap-2.5">
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">1. 输入番外剧情背景 / 开场设定</label>
+          <textarea id="rpScenarioInput" rows="2" oninput="saveRpConfig()" placeholder="例如：两人冷战两天，深夜十一点突然下雨，对方先发来微信试探..." class="w-full px-3 py-1.5 text-xs border border-slate-200 rounded-xl focus:outline-none focus:border-[#07C160] resize-none"></textarea>
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">2. 规则句（明确哪边是 Char、哪边是 User 以及微信说话规范）</label>
+          <textarea id="rpRuleInput" rows="2" oninput="saveRpConfig()" class="w-full px-3 py-1.5 text-xs border border-slate-200 rounded-xl focus:outline-none focus:border-[#07C160] resize-none">左边气泡是Char，右边绿色气泡是User。只发微信真实短句，严禁动作和心理旁白，多句话用换行分条发。</textarea>
+        </div>
+        <div class="md:col-span-2 flex flex-wrap items-center justify-between gap-2 pt-1">
+          <label class="flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
+            <input id="rpIncludeMainChat" type="checkbox" checked onchange="saveRpConfig()" />
+            参考正篇最近 8 条聊天记忆
+          </label>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" onclick="startNewEpisodeFromScenario()" class="px-3 py-1.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg cursor-pointer">清空重开此番外</button>
+            <button type="button" onclick="triggerCharReply(true)" class="px-3 py-1.5 text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 rounded-lg cursor-pointer">↻ 重说上一条</button>
+            <button type="button" onclick="triggerCharReply(false)" class="px-3.5 py-1.5 text-xs font-semibold bg-[#07C160] hover:bg-[#06ad56] text-white rounded-lg shadow-2xs cursor-pointer">💬 让 Char 发消息</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 左侧：微信手机预览与实时输入框 -->
+    <section id="previewSection" class="lg:col-span-5 flex flex-col items-center w-full">
+      <div id="previewControlBar" class="mb-2.5 flex items-center justify-between w-full max-w-[390px] gap-2 bg-white px-3 py-2 rounded-xl border border-slate-200/80 shadow-2xs">
+        <div class="flex items-center gap-1.5 text-xs">
+          <span class="text-slate-500">演示节奏：</span>
+          <select id="playbackSpeedSelect" onchange="updateSettings()" class="bg-slate-100 text-slate-700 font-medium px-2 py-1 rounded-md text-xs focus:outline-none">
+            <option value="0.75">慢速沉浸</option>
+            <option value="1" selected>正常手速</option>
+            <option value="1.45">紧凑快节奏</option>
+          </select>
+        </div>
+        <button id="darkBtn" onclick="toggleDark()" class="px-2.5 py-1 text-xs font-medium text-slate-700 bg-slate-100 rounded-md cursor-pointer">🌙 深色</button>
+      </div>
+
+      <div id="phoneFrameWrapper" class="w-full max-w-[390px] bg-white rounded-[30px] p-2.5 shadow-xl border border-slate-200/90">
+        <div id="wechat-capture" class="w-full wx-bg rounded-[22px] overflow-hidden flex flex-col select-none relative" style="height: 680px;">
+          <div id="wxStatusBar" class="wx-header px-5 pt-2.5 pb-1 flex items-center justify-between text-[12px] font-semibold text-[#191919] shrink-0">
+            <span id="statusTimeDisplay">21:44</span>
+            <div class="flex items-center gap-1.5">
+              <span class="text-[11px] font-bold">5G</span>
+              <div class="flex items-center">
+                <div class="w-[22px] h-[11px] border border-[#191919]/80 rounded-[3px] p-[1.5px] flex items-center">
+                  <div id="statusBatteryFill" class="h-full bg-[#191919] rounded-[1.5px]" style="width: 82%;"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="wx-header h-[44px] px-3 flex items-center justify-between shrink-0 z-10">
+            <div class="flex items-center min-w-[64px] text-[#191919]">
+              <span class="text-lg leading-none">‹</span>
+            </div>
+            <div class="flex-1 text-center truncate px-2">
+              <span id="chatTitleDisplay" class="text-[16px] font-semibold text-[#191919] tracking-tight">Char</span>
+            </div>
+            <div class="min-w-[64px] flex justify-end pr-1 text-[#191919] text-sm font-bold">•••</div>
+          </div>
+
+          <div id="chatMessagesContainer" class="flex-1 px-3 py-3 space-y-3.5 overflow-y-auto scroll-smooth"></div>
+
+          <div id="wxFooterBar" class="wx-footer pt-2 pb-2 px-2.5 shrink-0">
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="triggerCharReply(false)" title="让 Char 再发一条" class="px-2 h-7 rounded-md bg-white border border-slate-300 text-[11px] font-semibold text-[#191919] shrink-0 cursor-pointer">
+                Char发
+              </button>
+              <div class="flex-1 min-h-[36px] bg-white rounded-[6px] px-2.5 py-1 flex items-center text-[15px] text-[#191919] overflow-hidden">
+                <input id="wxLiveUserInput" type="text" placeholder="输入 User 发的微信消息..." oninput="onWxLiveInput()" onkeydown="if(event.key==='Enter'){event.preventDefault();sendUserLiveMsg();}" class="w-full bg-transparent text-[15px] text-[#191919] focus:outline-none" />
+                <span id="liveCommittedText" class="truncate hidden"></span>
+                <span id="livePinyinText" class="pinyin-underline hidden"></span>
+                <span id="liveTypingCursor" class="typing-cursor hidden"></span>
+              </div>
+              <button type="button" onclick="toggleWxDrawer('emoji')" class="w-7 h-7 rounded-full border-[1.6px] border-[#191919] flex items-center justify-center shrink-0 text-[#191919] text-xs cursor-pointer">☺</button>
+              <button id="footerActionBtn" type="button" onclick="toggleWxDrawer('more')" class="w-7 h-7 rounded-full border-[1.6px] border-[#191919] flex items-center justify-center shrink-0 text-[#191919] text-sm font-bold cursor-pointer">+</button>
+            </div>
+            <div id="footerHomeBar" class="w-32 h-[4px] bg-[#191919] rounded-full mx-auto mt-2.5 opacity-85"></div>
+          </div>
+
+          <div id="wxEmojiDrawer" class="wx-drawer-panel px-2.5 pt-2 pb-2 shrink-0">
+            <div id="drawerEmojiGrid" class="grid grid-cols-7 gap-1.5 max-h-[160px] overflow-y-auto text-center"></div>
+          </div>
+
+          <div id="wxMoreDrawer" class="wx-drawer-panel px-3 py-2.5 shrink-0 text-xs">
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" onclick="quickInsertTime()" class="py-2 bg-white rounded-lg border border-slate-200 cursor-pointer">+ 时间戳</button>
+              <button type="button" onclick="quickInsertSystem('你撤回了一条消息')" class="py-2 bg-white rounded-lg border border-slate-200 cursor-pointer">+ 撤回提示</button>
+              <button type="button" onclick="triggerCharReply(true)" class="py-2 bg-white rounded-lg border border-slate-200 cursor-pointer">↻ Char重说</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 右侧：手动插戏/改台词与头像设置 -->
+    <section id="editorSection" class="lg:col-span-7 space-y-4 w-full">
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-2xs border border-slate-200/80">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h2 class="text-sm font-bold text-slate-800">手动插一条台词 / 旁白</h2>
+          <div class="inline-flex rounded-lg bg-slate-100 p-1">
+            <button id="senderLeftBtn" onclick="setSender('left')" class="px-3 py-1 text-xs font-semibold rounded-md transition cursor-pointer bg-white text-slate-800 shadow-2xs">左边 Char</button>
+            <button id="senderRightBtn" onclick="setSender('right')" class="px-3 py-1 text-xs font-semibold rounded-md transition cursor-pointer text-slate-500">右边 User</button>
+          </div>
+        </div>
+        <div class="flex gap-2">
+          <input id="manualMsgInput" type="text" placeholder="手动插入一条消息或时间戳..." onkeydown="if(event.key==='Enter'){event.preventDefault();addManualLine();}" class="flex-1 px-3 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:border-[#07C160]" />
+          <button type="button" onclick="addManualLine()" class="px-4 py-2 bg-[#07C160] text-white text-xs font-semibold rounded-xl cursor-pointer">插入</button>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-2xs border border-slate-200/80">
+        <h2 class="text-sm font-bold text-slate-800 mb-3">头像与备注设置</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/60 space-y-2">
+            <div class="flex items-center gap-2.5">
+              <img id="previewLeftAvatar" src="" alt="Char头像" class="w-11 h-11 rounded object-cover border bg-white" />
+              <div>
+                <div class="font-semibold text-slate-700">左边 Char 头像</div>
+                <label class="inline-block mt-1 px-2 py-0.5 bg-white border rounded cursor-pointer">换头像<input type="file" accept="image/*" class="hidden" onchange="uploadAvatar('left', event)" /></label>
+              </div>
+            </div>
+            <input id="chatTitleInput" type="text" oninput="updateSettings()" placeholder="顶部显示名字" class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg" />
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/60 space-y-2">
+            <div class="flex items-center gap-2.5">
+              <img id="previewRightAvatar" src="" alt="User头像" class="w-11 h-11 rounded object-cover border bg-white" />
+              <div>
+                <div class="font-semibold text-slate-700">右边 User 头像</div>
+                <label class="inline-block mt-1 px-2 py-0.5 bg-white border rounded cursor-pointer">换头像<input type="file" accept="image/*" class="hidden" onchange="uploadAvatar('right', event)" /></label>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 pt-0.5">
+              <label class="px-2.5 py-1 bg-white border rounded cursor-pointer">换聊天背景<input type="file" accept="image/*" class="hidden" onchange="uploadWallpaper(event)" /></label>
+              <button type="button" onclick="resetWallpaper()" class="text-slate-400 underline cursor-pointer">默认背景</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-2xs border border-slate-200/80">
+        <div class="flex items-center justify-between mb-2.5">
+          <h2 class="text-sm font-bold text-slate-800">当前番外记录（点击可编辑/删除）</h2>
+          <button type="button" onclick="clearScript()" class="text-[11px] text-rose-500 underline cursor-pointer">清空记录</button>
+        </div>
+        <div id="scriptTimelineList" class="max-h-[240px] overflow-y-auto divide-y divide-slate-100 border border-slate-100 rounded-xl"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="editModal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold text-slate-800">编辑消息</h3>
+        <button onclick="closeEditModal()" class="text-slate-400 text-lg leading-none cursor-pointer">&times;</button>
+      </div>
+      <textarea id="modalContentInput" rows="3" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl"></textarea>
+      <div class="flex items-center justify-between">
+        <button onclick="deleteEditingItem()" class="px-3 py-1.5 text-xs text-rose-600 bg-rose-50 rounded-lg cursor-pointer">删除</button>
+        <div class="flex gap-2">
+          <button onclick="closeEditModal()" class="px-3 py-1.5 text-xs bg-slate-100 rounded-lg cursor-pointer">取消</button>
+          <button onclick="saveEditingItem()" class="px-4 py-1.5 text-xs font-semibold text-white bg-[#07C160] rounded-lg cursor-pointer">保存</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_LEFT_AVATAR = "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120"><rect width="120" height="120" fill="#334155"/><circle cx="60" cy="46" r="20" fill="#cbd5e1"/><path d="M24 108c4-22 20-32 36-32s32 10 36 32" fill="#94a3b8"/></svg>`);
+    const DEFAULT_RIGHT_AVATAR = "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120"><rect width="120" height="120" fill="#fde68a"/><circle cx="60" cy="48" r="20" fill="#fffbeb"/><path d="M26 108c4-21 19-30 34-30s30 9 34 30" fill="#fef3c7"/></svg>`);
+    const WX_EMOJIS = ["😊","😂","🤣","😍","😘","🥰","🥺","😭","😅","🙄","🤔","😏","😒","😌","😴","🤯","🥳","😎","🤗","😇","🙏","👍","❤️","💔","🔥","✨","🎉"];
+    const STORAGE_KEY = "wx_studio_extension_v1";
+    let activeStorageKey = STORAGE_KEY;
+    let currentSender = "left";
+    let editingIdx = -1;
+    let soundEnabled = true;
+    let rpGenerating = false;
+    let pendingReplyId = "";
+    let isPlaying = false;
+    let playbackAbort = false;
+
+    let state = {
+      title: "Char",
+      leftAvatar: DEFAULT_LEFT_AVATAR,
+      rightAvatar: DEFAULT_RIGHT_AVATAR,
+      wallpaper: "",
+      statusTime: "21:44",
+      battery: 82,
+      speed: 1,
+      dark: false,
+      rpScenario: "",
+      rpRule: "左边气泡是Char，右边绿色气泡是User。只发微信真实短句，严禁动作和心理旁白，多句话用换行分条发。",
+      rpIncludeMain: true,
+      script: []
+    };
+
+    function setEpisodeStorageKey(key) {
+      const safeKey = String(key || "default").replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 120) || "default";
+      activeStorageKey = `${STORAGE_KEY}:${safeKey}`;
+    }
+
+    function initApp() {
+      try {
+        const raw = localStorage.getItem(activeStorageKey);
+        if (raw) state = { ...state, ...JSON.parse(raw), script: Array.isArray(JSON.parse(raw).script) ? JSON.parse(raw).script : [] };
+      } catch (e) {}
+      syncFormFromState();
+      renderEmojiGrid();
+      renderAll();
+    }
+
+    function saveState() {
+      try { localStorage.setItem(activeStorageKey, JSON.stringify(state)); } catch (e) {}
+    }
+
+    function syncFormFromState() {
+      document.getElementById("chatTitleInput").value = state.title || "Char";
+      document.getElementById("previewLeftAvatar").src = state.leftAvatar || DEFAULT_LEFT_AVATAR;
+      document.getElementById("previewRightAvatar").src = state.rightAvatar || DEFAULT_RIGHT_AVATAR;
+      document.getElementById("rpScenarioInput").value = state.rpScenario || "";
+      document.getElementById("rpRuleInput").value = state.rpRule || "左边气泡是Char，右边绿色气泡是User。只发微信真实短句，严禁动作和心理旁白，多句话用换行分条发。";
+      document.getElementById("rpIncludeMainChat").checked = state.rpIncludeMain !== false;
+    }
+
+    function syncRpConfigUI(meta) {
+      if (meta?.charName) {
+        document.getElementById("ruleCharLabel").textContent = `Char (${meta.charName})`;
+        if (!state.title || state.title === "Char" || state.title === "沈砚") state.title = meta.charName;
+      }
+      if (meta?.userName) {
+        document.getElementById("ruleUserLabel").textContent = `User (${meta.userName})`;
+      }
+      if (meta?.charAvatarUrl && state.leftAvatar === DEFAULT_LEFT_AVATAR) {
+        state.leftAvatar = meta.charAvatarUrl;
+      }
+      syncFormFromState();
+    }
+
+    function toggleRpPanelBody() {
+      const body = document.getElementById("rpPanelBody");
+      const btn = document.getElementById("rpPanelToggleBtn");
+      const hidden = body.classList.toggle("hidden");
+      btn.textContent = hidden ? "展开设定" : "收起设定";
+    }
+
+    function saveRpConfig() {
+      state.rpScenario = document.getElementById("rpScenarioInput").value;
+      state.rpRule = document.getElementById("rpRuleInput").value;
+      state.rpIncludeMain = !!document.getElementById("rpIncludeMainChat").checked;
+      saveState();
+    }
+
+    function updateSettings() {
+      state.title = document.getElementById("chatTitleInput").value.trim() || "Char";
+      state.speed = parseFloat(document.getElementById("playbackSpeedSelect").value) || 1;
+      saveState();
+      renderChrome();
+    }
+
+    function toggleDark() {
+      state.dark = !state.dark;
+      saveState();
+      renderChrome();
+      renderMessages(state.script);
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById("soundToggleBtn").textContent = soundEnabled ? "🔊 音效" : "🔇 静音";
+      showToast(soundEnabled ? "已开启提示音" : "已静音");
+    }
+
+    function playMsgPopSound(isIncoming) {
+      if (!soundEnabled) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(isIncoming ? 720 : 540, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(isIncoming ? 980 : 800, ctx.currentTime + 0.06);
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.065);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(); osc.stop(ctx.currentTime + 0.07);
+      } catch (e) {}
+    }
+
+    function uploadAvatar(side, event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        if (side === "left") state.leftAvatar = e.target.result;
+        else state.rightAvatar = e.target.result;
+        saveState(); syncFormFromState(); renderMessages(state.script);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function uploadWallpaper(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => { state.wallpaper = e.target.result; saveState(); renderChrome(); };
+      reader.readAsDataURL(file);
+    }
+
+    function resetWallpaper() { state.wallpaper = ""; saveState(); renderChrome(); }
+
+    function renderEmojiGrid() {
+      document.getElementById("drawerEmojiGrid").innerHTML = WX_EMOJIS.map(em =>
+        `<button type="button" onclick="insertEmoji('${em}')" class="text-xl h-8 flex items-center justify-center hover:bg-black/5 rounded cursor-pointer">${em}</button>`
+      ).join("");
+    }
+
+    function insertEmoji(em) {
+      const inp = document.getElementById("wxLiveUserInput");
+      inp.value += em;
+      inp.focus();
+      onWxLiveInput();
+      closeWxDrawers();
+    }
+
+    function closeWxDrawers() {
+      document.getElementById("wxEmojiDrawer").classList.remove("open");
+      document.getElementById("wxMoreDrawer").classList.remove("open");
+    }
+
+    function toggleWxDrawer(which) {
+      const eDrawer = document.getElementById("wxEmojiDrawer");
+      const mDrawer = document.getElementById("wxMoreDrawer");
+      if (which === "emoji") { mDrawer.classList.remove("open"); eDrawer.classList.toggle("open"); }
+      else { eDrawer.classList.remove("open"); mDrawer.classList.toggle("open"); }
+    }
+
+    function onWxLiveInput() {
+      const val = document.getElementById("wxLiveUserInput").value;
+      const btn = document.getElementById("footerActionBtn");
+      if (val.trim().length > 0) {
+        btn.className = "px-2.5 h-7 rounded-[5px] bg-[#07C160] text-white text-[12px] font-semibold flex items-center justify-center shrink-0 cursor-pointer";
+        btn.textContent = "发送";
+        btn.onclick = sendUserLiveMsg;
+      } else {
+        btn.className = "w-7 h-7 rounded-full border-[1.6px] border-[#191919] flex items-center justify-center shrink-0 text-[#191919] text-sm font-bold cursor-pointer";
+        btn.textContent = "+";
+        btn.onclick = () => toggleWxDrawer("more");
+      }
+    }
+
+    function sendUserLiveMsg() {
+      const inp = document.getElementById("wxLiveUserInput");
+      const text = inp.value.trim();
+      if (!text) return;
+      state.script.push({ id: Date.now() + Math.random(), kind: "msg", sender: "right", msgType: "text", content: text });
+      inp.value = "";
+      onWxLiveInput();
+      saveState(); renderAll(); scrollMessagesBottom();
+      playMsgPopSound(false);
+      triggerCharReply(false);
+    }
+
+    function startNewEpisodeFromScenario() {
+      saveRpConfig();
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, "0");
+      const mm = String(now.getMinutes()).padStart(2, "0");
+      state.script = [{ id: Date.now(), kind: "time", content: `${hh}:${mm}` }];
+      saveState(); renderAll();
+      triggerCharReply(false);
+    }
+
+    function triggerCharReply(regenerateLast = false) {
+      if (rpGenerating) return showToast("Char 正在输入中，请稍候...");
+      saveRpConfig();
+      if (regenerateLast) {
+        while (state.script.length && state.script[state.script.length - 1].sender === "left") state.script.pop();
+        saveState(); renderAll();
+      }
+      const history = state.script.filter(x => x.kind === "msg" && x.msgType === "text" && x.content).map(x => ({ sender: x.sender, text: x.content }));
+      rpGenerating = true;
+      pendingReplyId = `rp_${Date.now()}`;
+      renderChrome(`${state.title || "Char"} 正在输入...`);
+      window.parent.postMessage({
+        type: "WX_STUDIO_GENERATE_REPLY",
+        requestId: pendingReplyId,
+        scenario: state.rpScenario || "",
+        customRule: state.rpRule || "",
+        includeMainChat: state.rpIncludeMain !== false,
+        messages: history
+      }, location.origin);
+    }
+
+    function setSender(side) {
+      currentSender = side;
+      const lb = document.getElementById("senderLeftBtn");
+      const rb = document.getElementById("senderRightBtn");
+      if (side === "left") {
+        lb.className = "px-3 py-1 text-xs font-semibold rounded-md cursor-pointer bg-white text-slate-800 shadow-2xs";
+        rb.className = "px-3 py-1 text-xs font-semibold rounded-md cursor-pointer text-slate-500";
+      } else {
+        rb.className = "px-3 py-1 text-xs font-semibold rounded-md cursor-pointer bg-[#95EC69] text-[#191919] shadow-2xs";
+        lb.className = "px-3 py-1 text-xs font-semibold rounded-md cursor-pointer text-slate-500";
+      }
+    }
+
+    function addManualLine() {
+      const inp = document.getElementById("manualMsgInput");
+      const val = inp.value.trim();
+      if (!val) return;
+      state.script.push({ id: Date.now() + Math.random(), kind: "msg", sender: currentSender, msgType: "text", content: val });
+      inp.value = "";
+      saveState(); renderAll(); scrollMessagesBottom();
+    }
+
+    function quickInsertTime() {
+      closeWxDrawers();
+      state.script.push({ id: Date.now() + Math.random(), kind: "time", content: state.statusTime || "21:44" });
+      saveState(); renderAll(); scrollMessagesBottom();
+    }
+
+    function quickInsertSystem(txt) {
+      closeWxDrawers();
+      state.script.push({ id: Date.now() + Math.random(), kind: "system", content: txt });
+      saveState(); renderAll(); scrollMessagesBottom();
+    }
+
+    function renderChrome(overrideTitle = null) {
+      const cap = document.getElementById("wechat-capture");
+      cap.classList.toggle("wx-dark", !!state.dark);
+      document.getElementById("darkBtn").textContent = state.dark ? "☀️ 浅色" : "🌙 深色";
+      cap.style.backgroundImage = state.wallpaper ? `url(${state.wallpaper})` : "none";
+      document.getElementById("chatTitleDisplay").textContent = overrideTitle || state.title || "Char";
+    }
+
+    function buildBubbleHtml(item, idx, animate = false) {
+      const anim = animate ? "msg-animate-in" : "";
+      if (item.kind === "time" || item.kind === "system") {
+        return `<div onclick="openEditModal(${idx})" class="flex justify-center my-1 cursor-pointer ${anim}"><span class="text-[11px] text-[#888888] bg-black/[0.04] px-2.5 py-0.5 rounded">${escapeHtml(item.content)}</span></div>`;
+      }
+      const isRight = item.sender === "right";
+      const av = isRight ? state.rightAvatar : state.leftAvatar;
+      const bubbleClass = isRight ? "wx-bubble-right" : "wx-bubble-left";
+      return `
+        <div onclick="openEditModal(${idx})" class="flex items-start gap-2.5 ${isRight ? "flex-row-reverse" : ""} cursor-pointer ${anim}">
+          <img src="${av}" alt="头像" class="wx-avatar" />
+          <div class="${bubbleClass} px-3 py-2 text-[15px] leading-[1.42] max-w-[245px]">${escapeHtml(item.content)}</div>
+        </div>
+      `;
+    }
+
+    function renderMessages(list) {
+      const box = document.getElementById("chatMessagesContainer");
+      if (!list || !list.length) {
+        box.innerHTML = `<div class="h-60 flex flex-col items-center justify-center text-center text-xs text-slate-400 px-6 gap-2"><span>在上方写下番外背景，点“💬 让 Char 发消息”或在下方直接打字就能开始玩番外啦~</span></div>`;
+        return;
+      }
+      box.innerHTML = list.map((it, i) => buildBubbleHtml(it, i, false)).join("");
+    }
+
+    function renderTimelineList() {
+      const box = document.getElementById("scriptTimelineList");
+      if (!state.script.length) {
+        box.innerHTML = `<div class="p-4 text-center text-xs text-slate-400">暂无记录</div>`;
+        return;
+      }
+      box.innerHTML = state.script.map((item, idx) => {
+        const tag = item.kind === "time" ? "时间" : item.kind === "system" ? "系统" : (item.sender === "right" ? "User" : "Char");
+        return `
+          <div class="px-3 py-2 flex items-center justify-between gap-2 text-xs hover:bg-slate-50">
+            <div onclick="openEditModal(${idx})" class="flex items-center gap-2 min-w-0 flex-1 cursor-pointer">
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${item.sender === "right" ? "bg-[#95EC69]/60 text-[#191919]" : "bg-slate-100 text-slate-700"}">${tag}</span>
+              <span class="truncate text-slate-700">${escapeHtml(item.content)}</span>
+            </div>
+            <button onclick="deleteItem(${idx})" class="px-1.5 py-0.5 text-rose-500 cursor-pointer">×</button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function deleteItem(idx) {
+      state.script.splice(idx, 1);
+      saveState(); renderAll();
+    }
+
+    function openEditModal(idx) {
+      editingIdx = idx;
+      const it = state.script[idx];
+      if (!it) return;
+      document.getElementById("modalContentInput").value = it.content || "";
+      document.getElementById("editModal").classList.remove("hidden");
+      document.getElementById("editModal").classList.add("flex");
+    }
+
+    function closeEditModal() {
+      document.getElementById("editModal").classList.add("hidden");
+      document.getElementById("editModal").classList.remove("flex");
+      editingIdx = -1;
+    }
+
+    function saveEditingItem() {
+      if (editingIdx < 0) return;
+      const val = document.getElementById("modalContentInput").value.trim();
+      if (val) state.script[editingIdx].content = val;
+      saveState(); renderAll(); closeEditModal();
+    }
+
+    function deleteEditingItem() {
+      if (editingIdx >= 0) deleteItem(editingIdx);
+      closeEditModal();
+    }
+
+    function clearScript() {
+      state.script = [];
+      saveState(); renderAll();
+    }
+
+    function switchMobileTab(tab) {
+      const p = document.getElementById("previewSection");
+      const e = document.getElementById("editorSection");
+      if (tab === "preview") { p.classList.remove("hidden"); e.classList.add("hidden", "lg:block"); }
+      else { p.classList.add("hidden", "lg:flex"); e.classList.remove("hidden"); }
+    }
+
+    function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+    async function startDynamicPlayback(fullscreen = false) {
+      if (!state.script.length) return showToast("还没有番外对话可以演示");
+      isPlaying = true;
+      playbackAbort = false;
+      const speed = state.speed || 1;
+      if (fullscreen) {
+        document.getElementById("appHeader").classList.add("hidden");
+        document.getElementById("editorSection").classList.add("hidden");
+        document.getElementById("previewControlBar").classList.add("hidden");
+        document.getElementById("purePlayFloatingBar").classList.remove("hidden");
+        document.getElementById("purePlayFloatingBar").classList.add("flex");
+      }
+      const box = document.getElementById("chatMessagesContainer");
+      box.innerHTML = "";
+      for (let i = 0; i < state.script.length; i++) {
+        if (playbackAbort) break;
+        const item = state.script[i];
+        if (item.sender === "left") {
+          renderChrome(`${state.title || "Char"} 正在输入...`);
+          await sleep(750 / speed);
+          renderChrome();
+        }
+        box.insertAdjacentHTML("beforeend", buildBubbleHtml(item, i, true));
+        playMsgPopSound(item.sender === "left");
+        scrollMessagesBottom();
+        await sleep(650 / speed);
+      }
+      stopDynamicPlayback();
+    }
+
+    function stopDynamicPlayback() {
+      playbackAbort = true;
+      isPlaying = false;
+      renderChrome();
+      renderMessages(state.script);
+      document.getElementById("appHeader").classList.remove("hidden");
+      document.getElementById("editorSection").classList.remove("hidden");
+      document.getElementById("previewControlBar").classList.remove("hidden");
+      document.getElementById("purePlayFloatingBar").classList.add("hidden");
+      document.getElementById("purePlayFloatingBar").classList.remove("flex");
+    }
+
+    async function exportLongImage() {
+      const el = document.getElementById("wechat-capture");
+      try {
+        const prevH = el.style.height;
+        el.style.height = "auto";
+        const c = await html2canvas(el, { scale: 2, useCORS: true, logging: false });
+        el.style.height = prevH;
+        const a = document.createElement("a");
+        a.download = `微信番外_${state.title || "聊天"}_${Date.now()}.png`;
+        a.href = c.toDataURL("image/png");
+        document.body.appendChild(a); a.click(); a.remove();
+        showToast("已保存番外长图");
+      } catch (e) { showToast("保存长图失败"); }
+    }
+
+    function renderAll() {
+      renderChrome();
+      renderMessages(state.script);
+      renderTimelineList();
+      document.getElementById("mobileTabCount").textContent = state.script.length;
+    }
+
+    function scrollMessagesBottom() {
+      const c = document.getElementById("chatMessagesContainer");
+      c.scrollTop = c.scrollHeight;
+    }
+
+    function escapeHtml(s) {
+      return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const b = document.getElementById("toastBanner");
+      document.getElementById("toastText").textContent = msg;
+      b.classList.remove("opacity-0");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => b.classList.add("opacity-0"), 2400);
+    }
+
+    window.addEventListener("message", async (event) => {
+      if (event.source !== window.parent || event.origin !== location.origin) return;
+      const data = event.data || {};
+      if (data.type === "WX_STUDIO_SET_STORAGE_KEY") {
+        if (data.key) setEpisodeStorageKey(data.key);
+        initApp();
+        if (data.meta) syncRpConfigUI(data.meta);
+      }
+      if (data.type === "WX_STUDIO_IMPORT_MESSAGES" && Array.isArray(data.messages)) {
+        const imported = data.messages.map((m, i) => {
+          const text = String(m.text || "").trim();
+          if (!text) return null;
+          return { id: Date.now() + Math.random() + i, kind: "msg", sender: m.is_user ? "right" : "left", msgType: "text", content: text };
+        }).filter(Boolean);
+        if (!imported.length) return;
+        if (data.mode === "replace") state.script = imported;
+        else state.script.push(...imported);
+        if (data.characterName && (!state.title || state.title === "Char")) state.title = String(data.characterName);
+        saveState(); renderAll(); scrollMessagesBottom();
+        showToast(`已导入 ${imported.length} 条消息`);
+      }
+      if (data.type === "WX_STUDIO_EXPORT_SNAPSHOT") {
+        window.parent.postMessage({ type: "WX_STUDIO_SNAPSHOT", requestId: data.requestId, snapshot: JSON.parse(JSON.stringify(state)) }, "*");
+      }
+      if (data.type === "WX_STUDIO_LOAD_SNAPSHOT" && data.snapshot && typeof data.snapshot === "object") {
+        state = { ...state, ...data.snapshot, script: Array.isArray(data.snapshot.script) ? data.snapshot.script : [] };
+        syncFormFromState(); saveState(); renderAll(); scrollMessagesBottom();
+        showToast("已载入番外");
+      }
+      if (data.type === "WX_STUDIO_REPLY_RESULT" && data.requestId === pendingReplyId) {
+        rpGenerating = false;
+        renderChrome();
+        if (!data.ok) return showToast("生成失败：" + (data.error || "请检查酒馆 API 连接"));
+        const lines = String(data.reply || "").split(/\r?\n+/).map(s => s.replace(/^[^：:]{1,12}[：:]\s*/, "").trim()).filter(Boolean);
+        if (!lines.length) return showToast("模型返回为空，点“重说上一条”试试");
+        for (let i = 0; i < lines.length; i++) {
+          if (i > 0) { renderChrome(`${state.title || "Char"} 正在输入...`); await sleep(450); renderChrome(); }
+          state.script.push({ id: Date.now() + Math.random() + i, kind: "msg", sender: "left", msgType: "text", content: lines[i] });
+          saveState(); renderAll(); scrollMessagesBottom();
+          playMsgPopSound(true);
+        }
+      }
+    });
+
+    window.addEventListener("DOMContentLoaded", () => {
+      window.parent.postMessage({ type: "WX_STUDIO_READY" }, location.origin);
+    });
+    window.onload = initApp;
+  </script>
+</body>
+</html>
