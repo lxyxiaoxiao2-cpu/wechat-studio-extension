@@ -1,0 +1,3918 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>高仿 iOS 微信短视频与捡手机文学制作器</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pinyin-pro@3.26.0/dist/index.js"></script>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Hiragino Sans GB", "Microsoft YaHei", Arial, sans-serif;
+      background-color: #f1f5f9;
+      color: #191919;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* 微信经典聊天背景 */
+    .wx-bg {
+      background-color: #EDEDED;
+      background-size: cover;
+      background-position: center;
+    }
+
+    /* 微信顶部状态栏 & 半透明毛玻璃导航栏 */
+    .wx-header {
+      background-color: rgba(237, 237, 237, 0.92);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 0.5px solid #DCDCDC;
+    }
+
+    /* 微信底部输入栏 */
+    .wx-footer {
+      background-color: #F7F7F7;
+      border-top: 0.5px solid #DCDCDC;
+    }
+
+    /* 对方白色气泡 + 左侧精准尖角小尾巴 */
+    .wx-bubble-left {
+      position: relative;
+      background-color: #FFFFFF;
+      color: #191919;
+      border-radius: 5px;
+      border: 0.5px solid #E5E5E5;
+      word-break: break-word;
+      white-space: pre-wrap;
+    }
+    .wx-bubble-left::before {
+      content: "";
+      position: absolute;
+      top: 13px;
+      left: -6px;
+      width: 0;
+      height: 0;
+      border-style: solid;
+      border-width: 6px 6px 6px 0;
+      border-color: transparent #E5E5E5 transparent transparent;
+    }
+    .wx-bubble-left::after {
+      content: "";
+      position: absolute;
+      top: 13.5px;
+      left: -5px;
+      width: 0;
+      height: 0;
+      border-style: solid;
+      border-width: 5.5px 5.5px 5.5px 0;
+      border-color: transparent #FFFFFF transparent transparent;
+    }
+
+    /* 己方绿色气泡 (#95EC69) + 右侧精准尖角小尾巴 */
+    .wx-bubble-right {
+      position: relative;
+      background-color: #95EC69;
+      color: #191919;
+      border-radius: 5px;
+      word-break: break-word;
+      white-space: pre-wrap;
+    }
+    .wx-bubble-right::after {
+      content: "";
+      position: absolute;
+      top: 13.5px;
+      right: -5.5px;
+      width: 0;
+      height: 0;
+      border-style: solid;
+      border-width: 5.5px 0 5.5px 6px;
+      border-color: transparent transparent transparent #95EC69;
+    }
+
+    /* 4px 圆角方形头像 */
+    .wx-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 4px;
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+
+    /* 消息弹出弹簧动画 */
+    @keyframes msgPopIn {
+      0% {
+        opacity: 0;
+        transform: translateY(10px) scale(0.95);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    .msg-animate-in {
+      animation: msgPopIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* 输入框光标闪烁 */
+    @keyframes cursorBlink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+    .typing-cursor {
+      display: inline-block;
+      width: 1.5px;
+      height: 16px;
+      background-color: #07C160;
+      margin-left: 1px;
+      vertical-align: middle;
+      animation: cursorBlink 0.85s infinite;
+    }
+
+    /* 拼音字母下划线 */
+    .pinyin-underline {
+      border-bottom: 1.5px dashed #07C160;
+      color: #059669;
+      padding: 0 1px;
+    }
+
+    /* iOS 浅色 26键键盘容器 */
+    .ios-keyboard {
+      background-color: #D1D5DB;
+      max-height: 0px;
+      opacity: 0;
+      overflow: hidden;
+      transition: max-height 0.25s cubic-bezier(0.25, 0.8, 0.25, 1), opacity 0.2s ease;
+      position: relative;
+    }
+    .ios-keyboard.open {
+      max-height: 256px;
+      opacity: 1;
+    }
+
+    .ios-key {
+      position: relative;
+      background-color: #FFFFFF;
+      color: #111827;
+      border-radius: 5px;
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.32);
+      transition: transform 0.06s ease, background-color 0.06s ease;
+      user-select: none;
+    }
+    .ios-key-func {
+      background-color: #AEB4BE;
+      color: #111827;
+      border-radius: 5px;
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.32);
+      transition: transform 0.06s ease, background-color 0.06s ease;
+      user-select: none;
+    }
+    .ios-key-send {
+      background-color: #07C160;
+      color: #FFFFFF;
+      border-radius: 5px;
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.32);
+      transition: transform 0.06s ease, background-color 0.06s ease;
+      user-select: none;
+    }
+    .ios-key.pressed, .ios-key-func.pressed {
+      background-color: #9CA3AF !important;
+      transform: scale(0.95);
+    }
+    .ios-key-send.pressed {
+      background-color: #059669 !important;
+      transform: scale(0.95);
+    }
+
+    /* iOS 按键上方弹出放大气泡 (Key Popup) */
+    .ios-key-popup {
+      position: fixed;
+      width: 44px;
+      height: 54px;
+      background-color: #FFFFFF;
+      color: #111827;
+      border-radius: 8px;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.24);
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      font-size: 22px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 60;
+      pointer-events: none;
+    }
+
+    /* 表情与加号底部抽屉面板 */
+    .wx-drawer-panel {
+      background-color: #F7F7F7;
+      border-top: 0.5px solid #DCDCDC;
+      max-height: 0px;
+      opacity: 0;
+      overflow: hidden;
+      transition: max-height 0.25s ease, opacity 0.2s ease;
+    }
+    .wx-drawer-panel.open {
+      max-height: 235px;
+      opacity: 1;
+    }
+
+    /* 通话头像呼吸光晕 */
+    @keyframes callPulse {
+      0%, 100% { transform: scale(1); opacity: 0.6; }
+      50% { transform: scale(1.12); opacity: 0.25; }
+    }
+    .call-pulse-ring {
+      animation: callPulse 2s ease-in-out infinite;
+    }
+
+    /* 深色模式（只作用于手机屏幕） */
+    #wechat-capture.wx-dark { background-color: #111; }
+    .wx-dark .wx-header, .wx-dark .wx-footer, .wx-dark .wx-drawer-panel { background-color: #1E1E1E; border-color: #2a2a2a; }
+    .wx-dark #wxStatusBar, .wx-dark [class*="text-[#191919]"] { color: #D5D5D5; }
+    .wx-dark [class*="border-[#191919]"] { border-color: #D5D5D5; }
+    .wx-dark #footerHomeBar, .wx-dark #statusBatteryFill { background-color: #D5D5D5; }
+    .wx-dark .bg-white, .wx-dark #unreadBadgeDisplay { background-color: #2C2C2C; color: #D5D5D5; }
+    .wx-dark .wx-bubble-left { background-color: #2C2C2C; color: #D5D5D5; border-color: #2C2C2C; }
+    .wx-dark .wx-bubble-left::before, .wx-dark .wx-bubble-left::after { border-right-color: #2C2C2C; }
+    .wx-dark .wx-bubble-right { background-color: #3EB575; color: #111; }
+    .wx-dark .wx-bubble-right::after { border-left-color: #3EB575; }
+    .wx-dark .ios-keyboard { background-color: #2B2B2B; }
+    .wx-dark .ios-key { background-color: #6A6A6A; color: #fff; }
+    .wx-dark .ios-key-func { background-color: #464646; color: #fff; }
+    .wx-dark #plusPager img { filter: invert(0.85); }
+
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- iOS 键盘按键浮动放大气泡 -->
+  <div id="iosKeyPopup" class="ios-key-popup hidden">A</div>
+
+  <!-- 顶部控制栏 -->
+  <header id="appHeader" class="bg-white border-b border-slate-200 px-3 sm:px-5 py-2.5 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-[#07C160] flex items-center justify-center text-white shadow-xs shrink-0">
+          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M8.5 13.5A1.25 1.25 0 1 1 8.5 11a1.25 1.25 0 0 1 0 2.5zm6 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zM12 3C6.48 3 2 6.92 2 11.75c0 2.75 1.46 5.2 3.74 6.81-.16.6-.6 2.18-.69 2.52-.11.42.15.41.32.3.13-.09 2.13-1.45 2.99-2.04 1.15.33 2.38.51 3.64.51 5.52 0 10-3.92 10-8.75S17.52 3 12 3z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-base font-bold text-slate-800 leading-tight">高仿 iOS 微信短视频生成器</h1>
+          <p class="text-[11px] text-slate-500 hidden sm:block">26键拼音候选上屏 · 表情包库 · 语音/视频通话 · MP4导出</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button onclick="toggleSound()" id="soundToggleBtn" title="开关打字与提示音效" class="p-2 text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition cursor-pointer">
+          <svg id="soundOnIcon" class="w-4 h-4 text-[#07C160]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+          </svg>
+          <svg id="soundOffIcon" class="w-4 h-4 text-slate-400 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/>
+          </svg>
+        </button>
+
+        <button onclick="startDynamicPlayback(true)" class="px-3 py-1.5 text-xs font-semibold text-[#07C160] bg-[#07C160]/10 hover:bg-[#07C160]/20 border border-[#07C160]/30 rounded-lg transition flex items-center gap-1 cursor-pointer">
+          <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+          <span>播放演示</span>
+        </button>
+
+        <button onclick="exportMp4Video()" class="px-3 py-1.5 text-xs font-semibold text-white bg-gradient-to-r from-[#07C160] to-[#059669] hover:opacity-95 active:scale-95 rounded-lg shadow-xs transition flex items-center gap-1 cursor-pointer">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+          </svg>
+          <span>生成视频</span>
+        </button>
+
+        <button onclick="exportLongImage()" class="hidden sm:flex px-2.5 py-1.5 text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition cursor-pointer">
+          保存长图
+        </button>
+      </div>
+    </div>
+
+    <!-- 移动端视图切换 -->
+    <div class="lg:hidden mt-2 pt-2 border-t border-slate-100 grid grid-cols-2 gap-2">
+      <button id="mobileTabPreview" onclick="switchMobileTab('preview')" class="py-1.5 text-xs font-semibold rounded-lg bg-slate-800 text-white cursor-pointer">
+        📱 微信屏幕预览
+      </button>
+      <button id="mobileTabEditor" onclick="switchMobileTab('editor')" class="py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 cursor-pointer">
+        ✏️ 剧本/表情/通话 (<span id="mobileTabCount">0</span>)
+      </button>
+    </div>
+  </header>
+
+  <!-- Toast 轻提示 -->
+  <div id="toastBanner" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
+    <div id="toastText" class="bg-slate-900/90 text-white text-xs font-medium px-4 py-2 rounded-full shadow-lg whitespace-nowrap"></div>
+  </div>
+
+  <!-- MP4 导出渲染进度遮罩 -->
+  <div id="videoRenderOverlay" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden flex-col items-center justify-center p-6 text-white">
+    <div class="bg-slate-800 border border-slate-700 rounded-2xl p-6 max-w-sm w-full text-center shadow-2xl">
+      <div class="w-12 h-12 rounded-full border-4 border-[#07C160]/30 border-t-[#07C160] animate-spin mx-auto mb-4"></div>
+      <h3 class="text-base font-bold mb-1">正在生成竖屏视频...</h3>
+      <p id="videoProgressText" class="text-xs text-slate-300 mb-4">准备渲染时间轴 (0%)</p>
+      <div class="w-full h-2 bg-slate-700 rounded-full overflow-hidden mb-4">
+        <div id="videoProgressBar" class="h-full bg-[#07C160] transition-all duration-150" style="width: 0%;"></div>
+      </div>
+      <button onclick="cancelVideoRender()" class="px-4 py-1.5 text-xs text-slate-300 hover:text-white bg-slate-700 hover:bg-slate-600 rounded-lg cursor-pointer">
+        取消生成
+      </button>
+    </div>
+  </div>
+
+  <!-- 视频生成完成弹窗 -->
+  <div id="videoResultModal" class="fixed inset-0 bg-slate-900/80 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl p-4 w-full max-w-xs text-center">
+      <video id="resultVideo" controls playsinline class="w-full max-h-[55vh] bg-black rounded-xl mb-3"></video>
+      <button id="saveAlbumBtn" onclick="saveVideoToAlbum()" class="w-full py-2.5 text-sm font-semibold text-white bg-[#07C160] rounded-xl cursor-pointer">保存到相册</button>
+      <p id="saveHint" class="text-[11px] text-slate-500 mt-2"></p>
+      <button onclick="closeVideoResult()" class="mt-2 text-xs text-slate-500 underline cursor-pointer">关闭</button>
+    </div>
+  </div>
+
+  <!-- 纯净全屏播放悬浮退出条 -->
+  <div id="purePlayFloatingBar" class="fixed top-4 right-4 z-50 hidden items-center gap-2 bg-black/65 backdrop-blur-md text-white px-3 py-1.5 rounded-full shadow-lg border border-white/15">
+    <span id="purePlayStatusLabel" class="text-[11px] font-medium text-emerald-300">正在演示...</span>
+    <button onclick="stopDynamicPlayback()" class="text-xs font-semibold bg-white/20 hover:bg-white/30 px-2.5 py-0.5 rounded-full cursor-pointer">
+      退出演示
+    </button>
+  </div>
+
+  <!-- 主工作区 -->
+  <main id="mainWorkspace" class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+    <!-- 左侧：1:1 iOS 微信屏幕区 -->
+    <section id="previewSection" class="lg:col-span-5 flex flex-col items-center w-full">
+      <!-- 播放速度与快捷条 -->
+      <div id="previewControlBar" class="mb-2.5 flex items-center justify-between w-full max-w-[390px] gap-2 bg-white px-3 py-2 rounded-xl border border-slate-200/80 shadow-2xs">
+        <div class="flex items-center gap-1.5 text-xs">
+          <span class="text-slate-500">节奏：</span>
+          <select id="playbackSpeedSelect" onchange="updateSettings()" class="bg-slate-100 text-slate-700 font-medium px-2 py-1 rounded-md text-xs focus:outline-none">
+            <option value="0.75">慢速沉浸</option>
+            <option value="1" selected>正常手速</option>
+            <option value="1.45">紧凑快节奏</option>
+          </select>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button id="darkBtn" onclick="toggleDark()" class="px-2.5 py-1 text-xs font-medium text-slate-700 bg-slate-100 rounded-md cursor-pointer">🌙 深色</button>
+          <button onclick="startDynamicPlayback(false)" class="px-2.5 py-1 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md cursor-pointer">
+            ▶ 局部预览
+          </button>
+          <button onclick="exportLongImage()" class="sm:hidden px-2.5 py-1 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md cursor-pointer">
+            存长图
+          </button>
+        </div>
+      </div>
+
+      <!-- 手机外框 -->
+      <div id="phoneFrameWrapper" class="w-full max-w-[390px] bg-white rounded-[30px] p-2.5 shadow-xl border border-slate-200/90">
+        <!-- 微信屏幕主体 (#wechat-capture) -->
+        <div id="wechat-capture" class="w-full wx-bg rounded-[22px] overflow-hidden flex flex-col select-none relative" style="height: 700px;">
+
+          <!-- 通话界面：预览和导出用同一套画法 -->
+          <canvas id="wxCallOverlay" width="720" height="1280" class="absolute inset-0 z-40 hidden w-full h-full object-cover"></canvas>
+
+          <!-- 1. 顶部状态栏 -->
+          <div id="wxStatusBar" class="wx-header px-5 pt-2.5 pb-1 flex items-center justify-between text-[12px] font-semibold text-[#191919] shrink-0">
+            <span id="statusTimeDisplay">21:44</span>
+            <div class="flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 16 16" fill="currentColor">
+                <rect x="1" y="10" width="2.2" height="4" rx="0.6"/>
+                <rect x="4.5" y="7.5" width="2.2" height="6.5" rx="0.6"/>
+                <rect x="8" y="5" width="2.2" height="9" rx="0.6"/>
+                <rect x="11.5" y="2.5" width="2.2" height="11.5" rx="0.6"/>
+              </svg>
+              <span class="text-[11px] font-bold">5G</span>
+              <div class="flex items-center">
+                <div class="w-[22px] h-[11px] border border-[#191919]/80 rounded-[3px] p-[1.5px] flex items-center">
+                  <div id="statusBatteryFill" class="h-full bg-[#191919] rounded-[1.5px]" style="width: 82%;"></div>
+                </div>
+                <div class="w-[1.5px] h-[4px] bg-[#191919]/80 rounded-r-xs ml-[1px]"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. 微信顶部导航栏 -->
+          <div class="wx-header h-[44px] px-3 flex items-center justify-between shrink-0 z-10">
+            <div class="flex items-center min-w-[64px] text-[#191919]">
+              <svg class="w-5 h-5 -ml-0.5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"/>
+              </svg>
+              <span id="unreadBadgeDisplay" class="hidden ml-0.5 bg-[#D5D5D5] text-[#191919] text-[12px] font-medium px-1.5 py-[1px] rounded-full leading-tight"></span>
+            </div>
+
+            <div class="flex-1 text-center truncate px-2">
+              <span id="chatTitleDisplay" class="text-[16px] font-semibold text-[#191919] tracking-tight">沈砚</span>
+              <span id="groupCountDisplay" class="hidden text-[16px] font-semibold text-[#191919]"></span>
+            </div>
+
+            <div class="min-w-[64px] flex justify-end pr-1 text-[#191919]">
+              <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                <circle cx="5" cy="12" r="1.6"/>
+                <circle cx="12" cy="12" r="1.6"/>
+                <circle cx="19" cy="12" r="1.6"/>
+              </svg>
+            </div>
+          </div>
+
+          <!-- 3. 聊天消息流容器 -->
+          <div id="chatMessagesContainer" class="flex-1 px-3 py-3 space-y-3.5 overflow-y-auto scroll-smooth"></div>
+
+          <!-- 4. 微信底部输入栏 -->
+          <div id="wxFooterBar" class="wx-footer pt-2 pb-2 px-2.5 shrink-0">
+            <div class="flex items-center gap-2">
+              <!-- 语音图标 -->
+              <div class="w-7 h-7 rounded-full border-[1.6px] border-[#191919] flex items-center justify-center shrink-0 text-[#191919]">
+                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M8.5 12a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0zm3.2-3.2a4.5 4.5 0 0 1 0 6.4l1.1 1.1a6 6 0 0 0 0-8.6l-1.1 1.1zm2.8-2.8a8.5 8.5 0 0 1 0 12l1.1 1.1a10 10 0 0 0 0-14.2L14.5 6z"/>
+                </svg>
+              </div>
+
+              <!-- 输入框（支持拼音下划线串 + 已选汉字 + 光标） -->
+              <div class="flex-1 min-h-[36px] max-h-[72px] bg-white rounded-[6px] px-2.5 py-1.5 flex items-center text-[15px] text-[#191919] overflow-hidden">
+                <span id="liveCommittedText" class="truncate"></span>
+                <span id="livePinyinText" class="pinyin-underline hidden"></span>
+                <span id="liveTypingCursor" class="typing-cursor hidden"></span>
+              </div>
+
+              <!-- 笑脸表情按钮（点击展开微信表情面板） -->
+              <button type="button" onclick="toggleWxDrawer('emoji')" class="w-7 h-7 rounded-full border-[1.6px] border-[#191919] flex items-center justify-center shrink-0 text-[#191919] hover:bg-black/5 cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="9"/>
+                  <path stroke-linecap="round" d="M8.5 14.5c1 1.3 2.2 2 3.5 2s2.5-.7 3.5-2"/>
+                  <circle cx="9" cy="10" r="1" fill="currentColor"/>
+                  <circle cx="15" cy="10" r="1" fill="currentColor"/>
+                </svg>
+              </button>
+
+              <!-- 加号 / 发送按钮 -->
+              <button id="footerActionBtn" type="button" onclick="toggleWxDrawer('more')" class="w-7 h-7 rounded-full border-[1.6px] border-[#191919] flex items-center justify-center shrink-0 text-[#191919] hover:bg-black/5 cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" d="M12 7v10M7 12h10"/>
+                </svg>
+              </button>
+            </div>
+
+            <div id="footerHomeBar" class="w-32 h-[4px] bg-[#191919] rounded-full mx-auto mt-2.5 opacity-85"></div>
+          </div>
+
+          <!-- 5A. 微信表情抽屉面板（小黄脸 emoji + 自定义表情包库） -->
+          <div id="wxEmojiDrawer" class="wx-drawer-panel px-2.5 pt-2 pb-2 shrink-0">
+            <div class="flex items-center justify-between border-b border-slate-200/80 pb-1.5 mb-2">
+              <div class="flex items-center gap-2 text-xs">
+                <button id="drawerTabEmoji" onclick="switchDrawerSubTab('emoji')" class="px-2.5 py-0.5 rounded-md font-semibold bg-white text-[#191919] shadow-2xs cursor-pointer">
+                  小黄脸
+                </button>
+                <button id="drawerTabSticker" onclick="switchDrawerSubTab('sticker')" class="px-2.5 py-0.5 rounded-md font-medium text-slate-600 hover:bg-white/60 cursor-pointer">
+                  表情包库
+                </button>
+              </div>
+              <button onclick="closeWxDrawers()" class="text-[11px] text-slate-400 hover:text-slate-600 cursor-pointer">收起</button>
+            </div>
+
+            <!-- 小黄脸网格 -->
+            <div id="drawerEmojiGrid" class="grid grid-cols-7 gap-1.5 max-h-[145px] overflow-y-auto text-center"></div>
+
+            <!-- 自定义表情包网格（支持点选发送或右上角删除） -->
+            <div id="drawerStickerGrid" class="hidden grid-cols-4 gap-2 max-h-[145px] overflow-y-auto"></div>
+          </div>
+
+          <!-- 5B. 微信加号面板 -->
+          <div id="wxMoreDrawer" class="wx-drawer-panel shrink-0">
+            <div id="plusPager" class="flex overflow-x-auto snap-x snap-mandatory pt-3 h-[200px]"></div>
+            <div class="flex justify-center gap-2 pb-3">
+              <span class="plus-dot w-1.5 h-1.5 rounded-full" style="background:#6b6b6b"></span>
+              <span class="plus-dot w-1.5 h-1.5 rounded-full" style="background:#ddd"></span>
+            </div>
+          </div>
+
+          <!-- 6. iOS 浅色 26键拼音键盘 -->
+          <div id="iosVirtualKeyboard" class="ios-keyboard px-1.5 pt-1.5 pb-2 shrink-0 select-none">
+            <!-- 候选词联想条 -->
+            <div class="flex items-center justify-between px-2 pb-1 text-[13px] border-b border-slate-300/80 mb-1.5 bg-white/60 rounded-t-md py-1">
+              <span id="imeCand1" class="px-2 py-0.5 rounded bg-[#07C160]/15 text-[#059669] font-semibold truncate max-w-[33%]">好</span>
+              <span class="text-slate-300">|</span>
+              <span id="imeCand2" class="px-2 py-0.5 text-slate-700 truncate max-w-[31%]">我</span>
+              <span class="text-slate-300">|</span>
+              <span id="imeCand3" class="px-2 py-0.5 text-slate-700 truncate max-w-[31%]">在</span>
+            </div>
+
+            <!-- 第1行 Q-P -->
+            <div class="grid grid-cols-10 gap-1 mb-1.5">
+              <div data-key="Q" class="ios-key h-9 flex items-center justify-center text-[16px]">Q</div>
+              <div data-key="W" class="ios-key h-9 flex items-center justify-center text-[16px]">W</div>
+              <div data-key="E" class="ios-key h-9 flex items-center justify-center text-[16px]">E</div>
+              <div data-key="R" class="ios-key h-9 flex items-center justify-center text-[16px]">R</div>
+              <div data-key="T" class="ios-key h-9 flex items-center justify-center text-[16px]">T</div>
+              <div data-key="Y" class="ios-key h-9 flex items-center justify-center text-[16px]">Y</div>
+              <div data-key="U" class="ios-key h-9 flex items-center justify-center text-[16px]">U</div>
+              <div data-key="I" class="ios-key h-9 flex items-center justify-center text-[16px]">I</div>
+              <div data-key="O" class="ios-key h-9 flex items-center justify-center text-[16px]">O</div>
+              <div data-key="P" class="ios-key h-9 flex items-center justify-center text-[16px]">P</div>
+            </div>
+
+            <!-- 第2行 A-L -->
+            <div class="grid grid-cols-9 gap-1 px-3 mb-1.5">
+              <div data-key="A" class="ios-key h-9 flex items-center justify-center text-[16px]">A</div>
+              <div data-key="S" class="ios-key h-9 flex items-center justify-center text-[16px]">S</div>
+              <div data-key="D" class="ios-key h-9 flex items-center justify-center text-[16px]">D</div>
+              <div data-key="F" class="ios-key h-9 flex items-center justify-center text-[16px]">F</div>
+              <div data-key="G" class="ios-key h-9 flex items-center justify-center text-[16px]">G</div>
+              <div data-key="H" class="ios-key h-9 flex items-center justify-center text-[16px]">H</div>
+              <div data-key="J" class="ios-key h-9 flex items-center justify-center text-[16px]">J</div>
+              <div data-key="K" class="ios-key h-9 flex items-center justify-center text-[16px]">K</div>
+              <div data-key="L" class="ios-key h-9 flex items-center justify-center text-[16px]">L</div>
+            </div>
+
+            <!-- 第3行 Shift + Z-M + 删除 -->
+            <div class="flex items-center gap-1 mb-1.5">
+              <div class="ios-key-func w-10 h-9 flex items-center justify-center text-xs font-semibold">⇧</div>
+              <div class="flex-1 grid grid-cols-7 gap-1">
+                <div data-key="Z" class="ios-key h-9 flex items-center justify-center text-[16px]">Z</div>
+                <div data-key="X" class="ios-key h-9 flex items-center justify-center text-[16px]">X</div>
+                <div data-key="C" class="ios-key h-9 flex items-center justify-center text-[16px]">C</div>
+                <div data-key="V" class="ios-key h-9 flex items-center justify-center text-[16px]">V</div>
+                <div data-key="B" class="ios-key h-9 flex items-center justify-center text-[16px]">B</div>
+                <div data-key="N" class="ios-key h-9 flex items-center justify-center text-[16px]">N</div>
+                <div data-key="M" class="ios-key h-9 flex items-center justify-center text-[16px]">M</div>
+              </div>
+              <div data-key="BACK" class="ios-key-func w-10 h-9 flex items-center justify-center text-xs font-semibold">⌫</div>
+            </div>
+
+            <!-- 第4行 123 + 地球仪 + 空格 + 发送 -->
+            <div class="flex items-center gap-1">
+              <div class="ios-key-func w-11 h-9 flex items-center justify-center text-xs font-medium">123</div>
+              <div class="ios-key-func w-9 h-9 flex items-center justify-center text-sm">🌐</div>
+              <div data-key="SPACE" class="ios-key flex-1 h-9 flex items-center justify-center text-xs text-slate-500">空格</div>
+              <div data-key="SEND" class="ios-key-send w-16 h-9 flex items-center justify-center text-xs font-semibold">发送</div>
+            </div>
+
+            <div class="w-32 h-[4px] bg-[#191919] rounded-full mx-auto mt-2 opacity-85"></div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- 右侧：剧本编辑、表情包管理与外观设置 -->
+    <section id="editorSection" class="lg:col-span-7 space-y-4 w-full">
+
+      <!-- 面板 1：添加对话 / 表情包 / 通话事件 -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-2xs border border-slate-200/80">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-[#07C160]"></span>
+            添加剧本事件
+          </h2>
+          <div class="inline-flex rounded-lg bg-slate-100 p-1">
+            <button id="senderLeftBtn" onclick="setSender('left')" class="px-3 py-1 text-xs font-semibold rounded-md transition cursor-pointer bg-white text-slate-800 shadow-2xs">
+              对方
+            </button>
+            <button id="senderRightBtn" onclick="setSender('right')" class="px-3 py-1 text-xs font-semibold rounded-md transition cursor-pointer text-slate-500 hover:text-slate-700">
+              我 (26键打字)
+            </button>
+          </div>
+        </div>
+
+        <div id="whoRow" class="hidden mb-3 flex items-center gap-2 text-xs">
+          <span class="text-slate-500 shrink-0">群里谁发（选“对方”时）</span>
+          <select id="whoSelect" onchange="currentWho = this.value" class="flex-1 px-2 py-1.5 border border-slate-200 rounded-lg bg-white"></select>
+        </div>
+
+        <!-- 事件类型切换 -->
+        <div class="flex flex-wrap gap-1.5 mb-3">
+          <button onclick="setEventType('text')" data-etype="text" class="etype-btn px-2.5 py-1.5 text-xs font-medium rounded-lg border border-[#07C160] bg-[#07C160]/10 text-[#07C160] cursor-pointer">
+            文字消息
+          </button>
+          <button onclick="setEventType('sticker')" data-etype="sticker" class="etype-btn px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer">
+            表情包
+          </button>
+          <button onclick="setEventType('call')" data-etype="call" class="etype-btn px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer">
+            语音/视频通话
+          </button>
+          <button onclick="setEventType('time')" data-etype="time" class="etype-btn px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer">
+            时间戳
+          </button>
+          <button onclick="setEventType('system')" data-etype="system" class="etype-btn px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer">
+            撤回/拍一拍
+          </button>
+        </div>
+
+        <div class="flex flex-wrap gap-1.5 mb-3">
+          <button onclick="openCardModal('redpacket')" class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 cursor-pointer">+ 红包</button>
+          <button onclick="openCardModal('transfer')" class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 cursor-pointer">+ 转账</button>
+          <button onclick="addClaim()" class="px-2.5 py-1.5 text-xs rounded-lg border border-orange-300 text-orange-600 cursor-pointer">+ 领取/收款</button>
+          <button onclick="openCardModal('location')" class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 cursor-pointer">+ 位置</button>
+          <button onclick="document.getElementById('imagePicker').click()" class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 cursor-pointer">+ 图片</button>
+          <button onclick="document.getElementById('filePicker').click()" class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 cursor-pointer">+ 文件</button>
+          <button onclick="openVoiceModal()" class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 cursor-pointer">+ 语音条</button>
+        </div>
+
+        <!-- 文字 / 时间 / 系统输入 -->
+        <div id="formTextBox">
+          <textarea id="eventTextInput" rows="2" placeholder="输入聊天内容...（播放时会自动模拟 26 键拼音打字与候选词上屏）" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-[#07C160] resize-none"></textarea>
+          <div id="customPinyinRow" class="mt-2">
+            <label class="block text-[11px] text-slate-400 mb-1">可选：自定义拼音敲击串（留空则自动生成；要改就按汉字顺序用空格隔开，如 wo zai lou xia）</label>
+            <input id="customPinyinInput" type="text" placeholder="自动生成拼音序列" class="w-full px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-[#07C160]" />
+          </div>
+          <label id="draftRow" class="flex items-center gap-1.5 mt-2 text-xs text-slate-600">
+            <input id="draftCheck" type="checkbox" /> 打了又删（只打字，不发出去）
+          </label>
+          <div id="quickPresetsArea" class="flex flex-wrap gap-1.5 mt-2"></div>
+        </div>
+
+        <!-- 表情包选择 -->
+        <div id="formStickerBox" class="hidden">
+          <div class="text-xs text-slate-500 mb-2">点击下方表情包直接添加到对话（播放时也会演示点开表情面板发送）：</div>
+          <div id="composerStickerGrid" class="grid grid-cols-5 sm:grid-cols-6 gap-2"></div>
+        </div>
+
+        <!-- 语音/视频通话设置 -->
+        <div id="formCallBox" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div>
+            <label class="block text-xs text-slate-500 mb-1">通话方式</label>
+            <select id="callKindSelect" class="w-full px-2.5 py-2 text-xs border border-slate-200 rounded-lg bg-white">
+              <option value="voice">语音通话</option>
+              <option value="video">视频通话</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-500 mb-1">接通后通话秒数</label>
+            <input id="callSecondsInput" type="number" min="1" max="600" value="5" class="w-full px-2.5 py-1.5 text-sm border border-slate-200 rounded-lg" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-500 mb-1">呼叫等待秒数</label>
+            <input id="callRingSecondsInput" type="number" min="1" max="15" value="2" class="w-full px-2.5 py-1.5 text-sm border border-slate-200 rounded-lg" />
+          </div>
+          <div class="sm:col-span-3 text-xs space-y-2">
+            <div class="flex items-center gap-2">
+              <label class="px-2.5 py-1 bg-slate-100 rounded-md cursor-pointer shrink-0">上传通话录音
+                <input type="file" accept="audio/*" class="hidden" onchange="uploadCallAudio(event)" /></label>
+              <span id="callAudioName" class="truncate text-slate-500">未选择</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <label class="px-2.5 py-1 bg-slate-100 rounded-md cursor-pointer shrink-0">换来电铃声
+                <input type="file" accept="audio/*" class="hidden" onchange="uploadRingtone(event)" /></label>
+              <span id="ringtoneName" class="truncate text-slate-500">默认铃声</span>
+              <button type="button" onclick="resetRingtone()" class="text-slate-400 underline shrink-0">默认</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="addEventBtnRow" class="mt-3 pt-3 border-t border-slate-100 flex justify-end">
+          <button onclick="addScriptEvent()" class="px-5 py-2 bg-[#07C160] hover:bg-[#06ad56] active:scale-95 text-white text-xs font-semibold rounded-xl transition cursor-pointer">
+            添加到剧本
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 shadow-2xs border border-slate-200/80 text-xs space-y-2">
+        <h2 class="text-sm font-bold text-slate-800">角色与群聊</h2>
+        <div class="flex items-center gap-2">
+          <label class="cursor-pointer shrink-0" title="选头像">
+            <img id="newRoleImg" alt="选头像" class="w-9 h-9 rounded object-cover border border-slate-200" />
+            <input type="file" accept="image/*" class="hidden" onchange="pickRoleAvatar(event)" />
+          </label>
+          <input id="newRoleName" placeholder="角色名（点左边换头像）" class="flex-1 min-w-0 px-2.5 py-2 border border-slate-200 rounded-lg" />
+          <button onclick="addRole()" class="px-3 py-2 bg-[#07C160] text-white rounded-lg shrink-0">添加</button>
+        </div>
+        <div id="roleList" class="divide-y divide-slate-100 max-h-48 overflow-y-auto"></div>
+        <div class="flex items-center gap-2 pt-2 border-t border-slate-100">
+          <label class="flex items-center gap-1.5 font-semibold shrink-0"><input id="groupOn" type="checkbox" onchange="setGroup(this.checked)" />群聊模式</label>
+          <input id="groupName" oninput="setGroupName(this.value)" placeholder="群名称" class="flex-1 min-w-0 px-2.5 py-1.5 border border-slate-200 rounded-lg" />
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 shadow-2xs border border-slate-200/80 text-xs space-y-2">
+        <h2 class="text-sm font-bold text-slate-800">存档</h2>
+        <div class="flex gap-2">
+          <input id="saveName" placeholder="存档名（可留空）" class="flex-1 min-w-0 px-2.5 py-2 border border-slate-200 rounded-lg" />
+          <button onclick="saveSlot()" class="px-3 py-2 bg-[#07C160] text-white rounded-lg shrink-0">新建存档</button>
+        </div>
+        <div id="saveList" class="divide-y divide-slate-100 max-h-48 overflow-y-auto"></div>
+        <div class="flex gap-2 pt-2 border-t border-slate-100">
+          <button onclick="exportBackup()" class="px-2.5 py-1.5 bg-slate-100 rounded-md">导出备份</button>
+          <label class="px-2.5 py-1.5 bg-slate-100 rounded-md cursor-pointer">导入备份
+            <input type="file" accept=".json,application/json" class="hidden" onchange="importBackup(event)" /></label>
+        </div>
+      </div>
+
+      <!-- 面板 2：自定义表情包管理（支持上传与一键删除） -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-2xs border border-slate-200/80">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-pink-500"></span>
+              表情包管理（可删除或上传）
+            </h2>
+            <p class="text-[11px] text-slate-400">点击表情包右上角 × 可随时删除；点击上传按钮可添加本地表情图</p>
+          </div>
+          <label class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg cursor-pointer transition">
+            + 上传表情包
+            <input type="file" accept="image/*" multiple class="hidden" onchange="uploadCustomStickers(event)" />
+          </label>
+        </div>
+
+        <div id="stickerManagerGrid" class="grid grid-cols-4 sm:grid-cols-6 gap-2.5"></div>
+      </div>
+
+      <!-- 面板 3：头像、备注与手机状态栏设置 -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-2xs border border-slate-200/80">
+        <h2 class="text-sm font-bold text-slate-800 mb-3 flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-sky-500"></span>
+          头像、备注与外观
+        </h2>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/60 space-y-2.5">
+            <div class="flex items-center gap-3">
+              <img id="previewLeftAvatar" src="" alt="对方头像" class="w-12 h-12 rounded-[4px] object-cover border border-slate-200 bg-white" />
+              <div>
+                <div class="text-xs font-semibold text-slate-700">对方头像</div>
+                <label class="inline-block mt-1 px-2.5 py-1 bg-white border border-slate-200 hover:bg-slate-100 rounded-md text-[11px] font-medium text-slate-700 cursor-pointer">
+                  更换图片
+                  <input type="file" accept="image/*" class="hidden" onchange="uploadAvatar('left', event)" />
+                </label>
+              </div>
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-500 mb-1">顶部备注名</label>
+              <input id="chatTitleInput" type="text" value="沈砚" oninput="updateSettings()" class="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-[#07C160]" />
+            </div>
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/60 space-y-2.5">
+            <div class="flex items-center gap-3">
+              <img id="previewRightAvatar" src="" alt="我的头像" class="w-12 h-12 rounded-[4px] object-cover border border-slate-200 bg-white" />
+              <div>
+                <div class="text-xs font-semibold text-slate-700">我的头像</div>
+                <label class="inline-block mt-1 px-2.5 py-1 bg-white border border-slate-200 hover:bg-slate-100 rounded-md text-[11px] font-medium text-slate-700 cursor-pointer">
+                  更换图片
+                  <input type="file" accept="image/*" class="hidden" onchange="uploadAvatar('right', event)" />
+                </label>
+              </div>
+            </div>
+            <div class="flex items-center justify-between pt-1">
+              <span class="text-[11px] text-slate-500">聊天背景：</span>
+              <div class="flex items-center gap-1.5">
+                <label class="px-2.5 py-1 bg-white border border-slate-200 hover:bg-slate-100 rounded-md text-[11px] font-medium text-slate-700 cursor-pointer">
+                  换背景
+                  <input type="file" accept="image/*" class="hidden" onchange="uploadWallpaper(event)" />
+                </label>
+                <button onclick="resetWallpaper()" class="px-2 py-1 text-[11px] text-slate-500 hover:text-rose-600 cursor-pointer">默认</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-3 pt-3 border-t border-slate-100 grid grid-cols-3 gap-2.5 text-xs">
+          <div>
+            <label class="block text-[11px] text-slate-500 mb-1">状态栏时间</label>
+            <input id="statusTimeInput" type="text" value="21:44" oninput="updateSettings()" class="w-full px-2.5 py-1 border border-slate-200 rounded-lg" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-500 mb-1">电量 (%)</label>
+            <input id="statusBatteryInput" type="number" min="5" max="100" value="82" oninput="updateSettings()" class="w-full px-2.5 py-1 border border-slate-200 rounded-lg" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-500 mb-1">左上角未读数</label>
+            <input id="unreadCountInput" type="number" min="0" max="99" value="0" oninput="updateSettings()" class="w-full px-2.5 py-1 border border-slate-200 rounded-lg" />
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 shadow-2xs border border-slate-200/80 text-xs space-y-2">
+        <label class="flex items-center gap-2 text-sm font-bold text-slate-800">
+          <input id="lockOn" type="checkbox" onchange="saveLockSettings()" /> 开头加锁屏弹通知
+        </label>
+        <input id="lockDate" oninput="saveLockSettings()" placeholder="锁屏日期，如 12月10日 星期四" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg" />
+        <input id="lockText" oninput="saveLockSettings()" placeholder="通知内容（留空用对方第一条消息）" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg" />
+        <div class="flex items-center gap-2">
+          <label class="px-2.5 py-1.5 bg-slate-100 rounded-md cursor-pointer">换锁屏壁纸
+            <input type="file" accept="image/*" class="hidden" onchange="uploadLockWall(event)" /></label>
+          <button onclick="resetLockWall()" class="text-slate-400 underline">默认</button>
+        </div>
+      </div>
+
+      <!-- 面板 4：剧本列表 -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-2xs border border-slate-200/80">
+        <div class="flex items-center justify-between mb-2.5">
+          <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+            剧本时间轴（点击条目可编辑）
+          </h2>
+          <div class="flex items-center gap-2">
+            <button onclick="loadDemoScript()" class="text-[11px] text-slate-500 hover:text-slate-800 underline cursor-pointer">恢复示例</button>
+            <button onclick="clearScript()" class="text-[11px] text-rose-500 hover:text-rose-700 underline cursor-pointer">清空全部</button>
+          </div>
+        </div>
+        <div id="scriptTimelineList" class="max-h-[250px] overflow-y-auto divide-y divide-slate-100 border border-slate-100 rounded-xl"></div>
+      </div>
+
+    </section>
+  </main>
+
+  <input id="imagePicker" type="file" accept="image/*" class="hidden" onchange="pickImage(event)" />
+  <input id="filePicker" type="file" class="hidden" onchange="pickFile(event)" />
+  <div id="cardModal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-xs p-4 space-y-2.5">
+      <h3 id="cardModalTitle" class="text-sm font-bold"></h3>
+      <select id="cardSender" class="w-full px-2.5 py-2 text-xs border border-slate-200 rounded-lg bg-white">
+        <option value="left">对方发</option><option value="right">我发</option>
+      </select>
+      <input id="cardFieldA" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg" />
+      <input id="cardFieldB" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg" />
+      <div class="flex justify-end gap-2">
+        <button onclick="closeCardModal()" class="px-3 py-1.5 text-xs bg-slate-100 rounded-lg">取消</button>
+        <button onclick="submitCard()" class="px-4 py-1.5 text-xs font-semibold text-white bg-[#07C160] rounded-lg">添加</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="voiceModal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-xs p-4 space-y-2.5 text-xs">
+      <h3 class="text-sm font-bold">语音条</h3>
+      <select id="voiceSender" class="w-full px-2.5 py-2 border border-slate-200 rounded-lg bg-white">
+        <option value="left">对方发</option><option value="right">我发</option>
+      </select>
+      <label class="inline-block px-2.5 py-1.5 bg-slate-100 rounded-md cursor-pointer">选择录音
+        <input type="file" accept="audio/*" class="hidden" onchange="uploadVoice(event)" /></label>
+      <div id="voiceName" class="text-slate-500 truncate"></div>
+      <textarea id="voiceText" rows="2" placeholder="转文字内容（留空就不转）" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg"></textarea>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeVoiceModal()" class="px-3 py-1.5 bg-slate-100 rounded-lg">取消</button>
+        <button onclick="submitVoice()" class="px-4 py-1.5 font-semibold text-white bg-[#07C160] rounded-lg">添加</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 单条消息编辑弹窗 -->
+  <div id="editModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-sm font-bold text-slate-800">编辑剧本条目</h3>
+        <button onclick="closeEditModal()" class="text-slate-400 hover:text-slate-600 text-lg leading-none cursor-pointer">&times;</button>
+      </div>
+      <div class="space-y-3">
+        <select id="modalWho" class="hidden w-full px-2 py-1.5 text-xs border border-slate-200 rounded-lg bg-white"></select>
+        <div id="modalSenderRow" class="flex items-center gap-2">
+          <span class="text-xs text-slate-500">发送方：</span>
+          <button type="button" id="modalLeftBtn" onclick="setModalSender('left')" class="px-3 py-1 text-xs rounded-lg border cursor-pointer">对方</button>
+          <button type="button" id="modalRightBtn" onclick="setModalSender('right')" class="px-3 py-1 text-xs rounded-lg border cursor-pointer">我</button>
+        </div>
+        <div>
+          <label id="modalContentLabel" class="block text-xs text-slate-500 mb-1">内容</label>
+          <textarea id="modalContentInput" rows="3" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-[#07C160]"></textarea>
+        </div>
+      </div>
+      <div class="mt-4 flex items-center justify-between">
+        <button onclick="deleteEditingItem()" class="px-3 py-1.5 text-xs font-medium text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer">删除</button>
+        <div class="flex gap-2">
+          <button onclick="closeEditModal()" class="px-3.5 py-1.5 text-xs text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer">取消</button>
+          <button onclick="saveEditingItem()" class="px-4 py-1.5 text-xs font-semibold text-white bg-[#07C160] hover:bg-[#06ad56] rounded-lg cursor-pointer">保存</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. 默认头像与默认可爱/沙雕表情包 SVG
+    // ==========================================
+    const DEFAULT_LEFT_AVATAR = "data:image/svg+xml;utf8," + encodeURIComponent(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+        <defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#334155"/><stop offset="100%" stop-color="#0f172a"/></linearGradient></defs>
+        <rect width="120" height="120" fill="url(#g1)"/>
+        <circle cx="60" cy="46" r="20" fill="#cbd5e1"/>
+        <path d="M24 108c4-22 20-32 36-32s32 10 36 32" fill="#94a3b8"/>
+      </svg>
+    `);
+
+    const DEFAULT_RIGHT_AVATAR = "data:image/svg+xml;utf8," + encodeURIComponent(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+        <defs><linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fde68a"/><stop offset="100%" stop-color="#f59e0b"/></linearGradient></defs>
+        <rect width="120" height="120" fill="url(#g2)"/>
+        <circle cx="60" cy="48" r="20" fill="#fffbeb"/>
+        <path d="M26 108c4-21 19-30 34-30s30 9 34 30" fill="#fef3c7"/>
+      </svg>
+    `);
+
+    function makeStickerSvg(bg, faceSvg, label) {
+      return "data:image/svg+xml;utf8," + encodeURIComponent(`
+        <svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">
+          <rect width="160" height="160" rx="20" fill="${bg}"/>
+          ${faceSvg}
+          <rect x="20" y="122" width="120" height="26" rx="8" fill="rgba(255,255,255,0.88)"/>
+          <text x="80" y="140" font-size="14" font-weight="bold" fill="#1e293b" text-anchor="middle" font-family="PingFang SC, sans-serif">${label}</text>
+        </svg>
+      `);
+    }
+
+    const INITIAL_STICKERS = [
+      {
+        id: "st_1",
+        name: "在吗",
+        src: makeStickerSvg("#FEF3C7", `<circle cx="80" cy="68" r="36" fill="#FBBF24"/><circle cx="67" cy="62" r="4.5" fill="#1E293B"/><circle cx="93" cy="62" r="4.5" fill="#1E293B"/><path d="M68 80 Q80 90 92 80" stroke="#1E293B" stroke-width="3.5" fill="none" stroke-linecap="round"/>`, "在吗？")
+      },
+      {
+        id: "st_2",
+        name: "委屈",
+        src: makeStickerSvg("#E0F2FE", `<circle cx="80" cy="68" r="36" fill="#FDE68A"/><path d="M62 58 Q68 53 73 59" stroke="#1E293B" stroke-width="3" fill="none"/><path d="M87 59 Q92 53 98 58" stroke="#1E293B" stroke-width="3" fill="none"/><path d="M70 84 Q80 76 90 84" stroke="#1E293B" stroke-width="3" fill="none"/><path d="M63 68 Q60 77 64 81" stroke="#38BDF8" stroke-width="3" fill="none"/>`, "委屈巴巴")
+      },
+      {
+        id: "st_3",
+        name: "无语",
+        src: makeStickerSvg("#F1F5F9", `<circle cx="80" cy="68" r="36" fill="#E2E8F0"/><line x1="60" y1="63" x2="74" y2="63" stroke="#334155" stroke-width="3.5" stroke-linecap="round"/><line x1="86" y1="63" x2="100" y2="63" stroke="#334155" stroke-width="3.5" stroke-linecap="round"/><line x1="68" y1="84" x2="92" y2="84" stroke="#334155" stroke-width="3.5" stroke-linecap="round"/>`, "沉默...")
+      },
+      {
+        id: "st_4",
+        name: "比心",
+        src: makeStickerSvg("#FCE7F3", `<circle cx="80" cy="68" r="36" fill="#FDE68A"/><circle cx="67" cy="63" r="4" fill="#1E293B"/><circle cx="93" cy="63" r="4" fill="#1E293B"/><path d="M80 73 C72 67 64 75 80 88 C96 75 88 67 80 73 Z" fill="#F43F5E"/>`, "贴贴❤️")
+      }
+    ];
+
+    const WX_EMOJIS = [
+      "😊","😂","🤣","😍","😘","🥰","🥺","😭","😅","🙄","🤔","😏","😒","😌","😴","🤯","🥳","😎","🤗","😇","🙏","👍","❤️","💔","🔥","✨","🎉"
+    ];
+
+    // 拼音：用 pinyin-pro 词库（能按词语判断多音字）
+    // 返回逐字的打字步骤：汉字敲整个拼音，标点/表情直接上屏
+    function typingSteps(item) {
+      const chars = Array.from(item.content || "");
+      let auto = [];
+      if (window.pinyinPro) {
+        auto = pinyinPro.pinyin(item.content, { toneType: "none", type: "array", v: true });
+      }
+      const custom = (item.customPinyin || "").trim().toLowerCase().split(/\s+/).filter(Boolean);
+      let n = 0;
+      return chars.map((ch, i) => {
+        let letters = "";
+        if (/[\u3400-\u9fff]/.test(ch)) {
+          letters = custom[n++] || (auto.length === chars.length ? auto[i] : "");
+        } else if (/[a-zA-Z]/.test(ch)) {
+          letters = ch;
+        }
+        return { ch, letters: letters.toLowerCase().replace(/[^a-z]/g, "") };
+      });
+    }
+
+    // ==========================================
+    // 2. Web Audio API 音效合成
+    // ==========================================
+    let soundEnabled = true;
+    let audioCtx = null;
+    let recordDest = null; // 导出视频时的录音端
+
+    function ensureAudio() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    }
+    function connectOut(gain) {
+      gain.connect(audioCtx.destination);
+      if (recordDest) gain.connect(recordDest);
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById("soundOnIcon").classList.toggle("hidden", !soundEnabled);
+      document.getElementById("soundOffIcon").classList.toggle("hidden", soundEnabled);
+      showToast(soundEnabled ? "音效已开启" : "音效已关闭");
+    }
+
+    function playKeySound() {
+      if (!soundEnabled) return;
+      try {
+        ensureAudio();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(560 + Math.random() * 120, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(160, audioCtx.currentTime + 0.024);
+        gain.gain.setValueAtTime(0.055, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.024);
+        osc.connect(gain);
+        connectOut(gain);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.025);
+      } catch (e) {}
+    }
+
+    function playMsgPopSound(isIncoming) {
+      if (!soundEnabled) return;
+      try {
+        ensureAudio();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(isIncoming ? 700 : 540, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(isIncoming ? 980 : 800, audioCtx.currentTime + 0.06);
+        gain.gain.setValueAtTime(0.11, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.065);
+        osc.connect(gain);
+        connectOut(gain);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.07);
+      } catch (e) {}
+    }
+
+    // ==========================================
+    // 扩展：通话录音/铃声、红包、转账、位置、文件、图片
+    // ==========================================
+    const UI_FONT = "-apple-system, BlinkMacSystemFont, PingFang SC, sans-serif";
+    const CARD_TYPES = ["transfer", "redpacket", "location", "file"];
+
+    // ---------- 音频存在 IndexedDB，刷新后还在 ----------
+    const audioBuffers = {};
+    let liveSources = [];
+
+    function mediaDb(mode, fn) {
+      return new Promise((res, rej) => {
+        const open = indexedDB.open("wx_studio_media", 1);
+        open.onupgradeneeded = () => open.result.createObjectStore("audio");
+        open.onerror = () => rej(open.error);
+        open.onsuccess = () => {
+          const tx = open.result.transaction("audio", mode);
+          const req = fn(tx.objectStore("audio"));
+          tx.oncomplete = () => { open.result.close(); res(req.result); };
+          tx.onerror = () => rej(tx.error);
+        };
+      });
+    }
+
+    async function getAudio(id) {
+      if (!id) return null;
+      if (audioBuffers[id]) return audioBuffers[id];
+      try {
+        const data = await mediaDb("readonly", s => s.get(id));
+        if (!data) return null;
+        audioBuffers[id] = await ensureAudio().decodeAudioData(data.slice(0));
+        return audioBuffers[id];
+      } catch (e) { return null; }
+    }
+
+    async function storeAudio(file) {
+      const data = await file.arrayBuffer();
+      const buffer = await ensureAudio().decodeAudioData(data.slice(0)); // 解不开会直接报错
+      const id = "au_" + Date.now();
+      audioBuffers[id] = buffer;
+      try { await mediaDb("readwrite", s => s.put(data, id)); }
+      catch (e) { showToast("音频只能本次使用，刷新后需重传"); }
+      return { id, seconds: buffer.duration };
+    }
+
+    function startClip(buffer, loop) {
+      if (!soundEnabled || !buffer) return;
+      const src = ensureAudio().createBufferSource();
+      const gain = audioCtx.createGain();
+      src.buffer = buffer;
+      src.loop = loop;
+      src.connect(gain);
+      connectOut(gain);
+      src.start();
+      liveSources.push(src);
+    }
+
+    function stopClips() {
+      liveSources.forEach(s => { try { s.stop(); } catch (e) {} });
+      liveSources = [];
+    }
+
+    async function uploadRingtone(event) {
+      const file = event.target.files[0];
+      event.target.value = "";
+      if (!file) return;
+      try {
+        state.ringtoneId = (await storeAudio(file)).id;
+        state.ringtoneName = file.name;
+        saveState();
+        syncAudioLabels();
+        showToast("铃声已换好");
+      } catch (e) { showToast("这个音频格式读不了，换 mp3 / m4a 试试"); }
+    }
+
+    function resetRingtone() {
+      state.ringtoneId = state.ringtoneName = "";
+      saveState();
+      syncAudioLabels();
+    }
+
+    let pendingCallAudio = null;
+    async function uploadCallAudio(event) {
+      const file = event.target.files[0];
+      event.target.value = "";
+      if (!file) return;
+      try {
+        const { id, seconds } = await storeAudio(file);
+        pendingCallAudio = { id, name: file.name };
+        document.getElementById("callSecondsInput").value = Math.min(600, Math.ceil(seconds));
+        syncAudioLabels();
+        showToast("录音已选好，点“添加到剧本”");
+      } catch (e) { showToast("这个音频格式读不了，换 mp3 / m4a 试试"); }
+    }
+
+    function syncAudioLabels() {
+      document.getElementById("ringtoneName").textContent = state.ringtoneName || "默认铃声";
+      document.getElementById("callAudioName").textContent = pendingCallAudio ? pendingCallAudio.name : "未选择";
+    }
+
+    // ---------- 聊天里的卡片（预览和导出共用） ----------
+    const cardCache = {};
+
+    function fitText(ctx, text, maxW) {
+      let t = String(text || "");
+      if (ctx.measureText(t).width <= maxW) return t;
+      while (t && ctx.measureText(t + "…").width > maxW) t = t.slice(0, -1);
+      return t + "…";
+    }
+
+    function put(ctx, text, x, y, size, color, align = "left", maxW = 600) {
+      ctx.font = `${size}px ${UI_FONT}`;
+      ctx.fillStyle = color;
+      ctx.textAlign = align;
+      ctx.fillText(fitText(ctx, text, maxW), x, y);
+    }
+
+    function box(ctx, x, y, w, h, r, color) {
+      ctx.fillStyle = color;
+      roundRect(ctx, x, y, w, h, r);
+      ctx.fill();
+    }
+
+    function cardHeight(item) {
+      return { transfer: 170, redpacket: 170, location: 300, file: 150 }[item.msgType];
+    }
+
+    function cardCanvas(item) {
+      const key = JSON.stringify([item.msgType, item.amount, item.note, item.name, item.addr, item.size, item.claimed]);
+      if (cardCache[key]) return cardCache[key];
+      const W = 430, H = cardHeight(item);
+      const c = document.createElement("canvas");
+      c.width = W; c.height = H;
+      const ctx = c.getContext("2d");
+      roundRect(ctx, 0, 0, W, H, 10);
+      ctx.clip();
+
+      if (item.msgType === "transfer" || item.msgType === "redpacket") {
+        const red = item.msgType === "redpacket";
+        const done = !!item.claimed;
+        box(ctx, 0, 0, W, H, 0, done ? "#F8D9B5" : "#EDA150");
+        ctx.globalAlpha = done ? 0.75 : 1;
+        if (red) {
+          box(ctx, 28, 24, 66, 82, 7, "#E9605A");
+          ctx.fillStyle = "#F8D488";
+          ctx.beginPath(); ctx.arc(61, 62, 13, 0, Math.PI * 2); ctx.fill();
+          put(ctx, "¥", 61, 69, 18, "#C8503C", "center");
+          put(ctx, item.note || "恭喜发财，大吉大利", 118, done ? 62 : 74, 30, "#fff", "left", 290);
+          if (done) put(ctx, "已领取", 118, 100, 24, "#fff");
+        } else {
+          ctx.strokeStyle = "#fff"; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.arc(64, 66, 35, 0, Math.PI * 2); ctx.stroke();
+          put(ctx, done ? "✓" : "⇆", 64, 80, 40, "#fff", "center");
+          put(ctx, `¥${item.amount}`, 120, 60, 33, "#fff", "left", 290);
+          put(ctx, done ? "已收款" : (item.note || "请收款"), 120, 99, 25, "#fff", "left", 290);
+        }
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = "rgba(255,255,255,0.35)";
+        ctx.fillRect(26, 126, W - 52, 1);
+        put(ctx, red ? "红包" : "转账", 26, 154, 20, "rgba(255,255,255,0.8)");
+        put(ctx, "虚拟剧情", W - 24, 154, 20, "#fff", "right");
+      } else if (item.msgType === "location") {
+        box(ctx, 0, 0, W, H, 0, "#fff");
+        put(ctx, item.name, 24, 48, 30, "#191919", "left", 382);
+        put(ctx, item.addr, 24, 86, 22, "#999", "left", 382);
+        box(ctx, 0, 108, W, H - 108, 0, "#EEF0F2");
+        box(ctx, 300, 130, 100, 60, 4, "#D7EBCB");
+        ctx.strokeStyle = "#fff";
+        [[0, 190, W, 130, 16], [90, 108, 150, H, 12], [0, 270, W, 240, 10], [300, 108, 350, H, 8]].forEach(([a, b, d, e, w]) => {
+          ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(d, e); ctx.stroke();
+        });
+        ctx.fillStyle = "#07C160";
+        ctx.fillRect(W / 2 - 3, 190, 6, 34);
+        ctx.beginPath(); ctx.arc(W / 2, 176, 28, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#fff";
+        ctx.beginPath(); ctx.arc(W / 2, 176, 11, 0, Math.PI * 2); ctx.fill();
+      } else {
+        box(ctx, 0, 0, W, H, 0, "#fff");
+        const ext = (item.name.split(".").pop() || "").slice(0, 4).toUpperCase();
+        put(ctx, item.name, 24, 52, 30, "#191919", "left", 290);
+        put(ctx, item.size, 24, 94, 22, "#999");
+        box(ctx, 340, 24, 66, 86, 8, "#5B8FF9");
+        put(ctx, ext, 373, 76, 20, "#fff", "center", 60);
+        put(ctx, "微信电脑版", 24, 134, 18, "#BBB");
+      }
+      cardCache[key] = c;
+      return c;
+    }
+
+    // ---------- 发红包 / 转账的全屏页面 ----------
+    function drawMoneyPage(ctx, p, avatar) {
+      const W = 720, H = 1280;
+      const red = p.type === "redpacket";
+      ctx.save();
+      box(ctx, 0, 0, W, H, 0, "#EDEDED");
+      put(ctx, state.statusTime, 34, 42, 24, "#191919");
+      put(ctx, `5G  ${state.battery}%`, W - 34, 42, 24, "#191919", "right");
+      put(ctx, "‹", 38, 118, 56, "#191919");
+      const typed = p.amount || "";
+      const money = Number(typed || 0).toFixed(2);
+
+      if (red) {
+        put(ctx, "发红包", W / 2, 112, 32, "#191919", "center");
+        box(ctx, 28, 188, 664, 100, 14, "#fff");
+        put(ctx, "单个金额", 58, 250, 30, "#191919");
+        put(ctx, typed ? `¥${typed}` : "¥0.00", 662, 250, 30, typed ? "#191919" : "#B2B2B2", "right");
+        box(ctx, 28, 318, 664, 128, 14, "#fff");
+        put(ctx, p.note || "恭喜发财，大吉大利", 58, 394, 30, p.note ? "#191919" : "#B2B2B2");
+        box(ctx, 28, 476, 664, 100, 14, "#fff");
+        put(ctx, "红包封面", 58, 538, 30, "#191919");
+        put(ctx, "›", 662, 542, 40, "#B2B2B2", "right");
+        put(ctx, `¥ ${money}`, W / 2, 740, 82, "#191919", "center");
+        box(ctx, 194, 812, 332, 88, 14, p.pressed ? "#D94444" : "#FA5151");
+        put(ctx, "塞钱进红包", W / 2, 867, 30, "#fff", "center");
+      } else {
+        put(ctx, `转账给 ${peerOf(p).name}`, 58, 218, 32, "#191919", "left", 500);
+        if (avatar) ctx.drawImage(avatar, 584, 184, 80, 80);
+        box(ctx, 0, 316, W, 620, 28, "#fff");
+        put(ctx, "转账金额", 58, 400, 26, "#191919");
+        put(ctx, `¥ ${typed}`, 58, 500, 68, "#191919");
+        ctx.fillStyle = "#E5E5E5";
+        ctx.fillRect(58, 545, 604, 1);
+        put(ctx, p.note || "添加转账说明", 58, 616, 26, "#576B95");
+        box(ctx, 0, 884, W, H - 884, 0, "#F7F7F7");
+        const key = (label, x, y, w, h, color = "#fff", tc = "#191919") => {
+          box(ctx, x, y, w, h, 8, color);
+          put(ctx, label, x + w / 2, y + h / 2 + 13, 36, tc, "center");
+        };
+        ["123", "456", "789"].forEach((row, r) => Array.from(row).forEach((k, i) =>
+          key(k, 16 + i * 176, 900 + r * 94, 160, 82, p.key === k ? "#D8D8D8" : "#fff")));
+        key("0", 16, 1182, 336, 82, p.key === "0" ? "#D8D8D8" : "#fff");
+        key(".", 368, 1182, 160, 82, p.key === "." ? "#D8D8D8" : "#fff");
+        key("⌫", 544, 900, 160, 82);
+        key("转账", 544, 994, 160, 270, p.pressed ? "#06984C" : "#07C160", "#fff");
+      }
+
+      put(ctx, "虚拟剧情", W / 2, red ? 782 : 532, 20, "#B2B2B2", "center");
+      ctx.restore();
+    }
+
+    // ---------- 领取红包 / 收款页面 ----------
+    function drawClaimPage(ctx, p, avatar) {
+      const W = 720, H = 1280;
+      const red = p.type === "redpacket";
+      const from = p.from === "left" ? peerOf(p).name : "我";
+      const face = x => { if (avatar) ctx.drawImage(avatar, W / 2 - x / 2, 0, x, x); };
+      const circle = (y, r, color) => { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(W / 2, y, r, 0, Math.PI * 2); ctx.fill(); };
+      ctx.save();
+      if (red && !p.done) {
+        box(ctx, 0, 0, W, H, 0, "#333");
+        box(ctx, 70, 200, 580, 860, 28, "#D95940");
+        ctx.save(); ctx.translate(0, 300); face(90); ctx.restore();
+        put(ctx, `${from}发出的红包`, W / 2, 450, 30, "#F9DFAE", "center", 500);
+        put(ctx, p.note || "恭喜发财，大吉大利", W / 2, 540, 40, "#F9DFAE", "center", 520);
+        circle(850, p.pressed ? 82 : 90, "#EBCD97");
+        put(ctx, "開", W / 2, 876, 74, "#3B2A17", "center");
+        put(ctx, "虚拟剧情", W / 2, 1020, 22, "#F9DFAE", "center");
+        put(ctx, "✕", W / 2, 1140, 40, "#ccc", "center");
+      } else if (red) {
+        box(ctx, 0, 0, W, H, 0, "#fff");
+        ctx.fillStyle = "#D95940";
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(W, 0); ctx.lineTo(W, 190); ctx.quadraticCurveTo(W / 2, 290, 0, 190); ctx.fill();
+        put(ctx, "‹", 38, 90, 56, "#F9DFAE");
+        ctx.save(); ctx.translate(0, 320); face(70); ctx.restore();
+        put(ctx, `${from}发出的红包`, W / 2, 440, 32, "#191919", "center", 600);
+        put(ctx, p.note || "恭喜发财，大吉大利", W / 2, 490, 24, "#999", "center", 600);
+        put(ctx, `${p.amount} 元`, W / 2, 620, 80, "#B8935A", "center");
+        put(ctx, "虚拟剧情", W / 2, 668, 22, "#999", "center");
+      } else {
+        box(ctx, 0, 0, W, H, 0, "#EDEDED");
+        put(ctx, "‹", 38, 118, 56, "#191919");
+        circle(300, 66, p.done ? "#07C160" : "#2F8CF0");
+        put(ctx, p.done ? "✓" : "◷", W / 2, 324, 68, "#fff", "center");
+        put(ctx, p.done ? "你已收款" : "待你收款", W / 2, 440, 30, "#191919", "center");
+        put(ctx, `¥${p.amount}`, W / 2, 540, 78, "#191919", "center");
+        put(ctx, "虚拟剧情", W / 2, 590, 22, "#999", "center");
+        if (!p.done) {
+          box(ctx, 160, 1010, 400, 92, 14, p.pressed ? "#06984C" : "#07C160");
+          put(ctx, "收款", W / 2, 1068, 32, "#fff", "center");
+        }
+      }
+      ctx.restore();
+    }
+
+    // 对方发的钱，由我点开领取
+    function claimPageSteps(target) {
+      const base = { claim: true, type: target.msgType, amount: target.amount, note: target.note, from: target.sender, who: target.who };
+      return [
+        { ...base, dur: 1100 },
+        { ...base, pressed: true, dur: 250, sound: "key" },
+        { ...base, done: true, dur: 1600, sound: "in" }
+      ];
+    }
+
+    // 把剧本条目换成屏幕上实际显示的样子
+    function displayItem(item, list) {
+      if (item.kind === "recall" || item.msgType === "draft") return null;
+      if (list.some(c => c.kind === "recall" && c.target === item.id)) return recallNotice(item);
+      if (item.kind === "claim") {
+        const t = state.script.find(x => x.id === item.target);
+        if (!t) return null;
+        const mine = t.sender === "left";
+        if (t.msgType === "transfer") {
+          return { ...t, id: item.id, sender: mine ? "right" : "left", who: mine ? t.who : item.who, claimed: true };
+        }
+        return { kind: "system", content: mine ? `你领取了${peerOf(t).name}的红包` : `${peerOf(item).name}领取了你的红包` };
+      }
+      if (list.some(c => c.kind === "claim" && c.target === item.id)) return { ...item, claimed: true };
+      return item;
+    }
+
+    function addClaim(targetId) {
+      const claimed = new Set(state.script.filter(c => c.kind === "claim").map(c => c.target));
+      const open = state.script.filter(x => (x.msgType === "transfer" || x.msgType === "redpacket") && !claimed.has(x.id));
+      const t = targetId === undefined ? open[open.length - 1] : open.find(x => x.id === targetId);
+      if (!t) return showToast("没有还未领取的红包或转账");
+      state.script.push({ id: Date.now() + Math.random(), kind: "claim", target: t.id });
+      saveState();
+      renderAll();
+      scrollMessagesBottom();
+      showToast("已添加领取");
+    }
+
+    function moneyPageSteps(item) {
+      const base = { type: item.msgType, note: item.note, who: item.who };
+      const steps = [{ ...base, amount: "", dur: 600 }];
+      let typed = "";
+      for (const k of String(item.amount)) {
+        typed += k;
+        steps.push({ ...base, amount: typed, key: k, dur: 220, sound: "key" });
+      }
+      steps.push({ ...base, amount: typed, dur: 500 });
+      steps.push({ ...base, amount: typed, pressed: true, dur: 250, sound: "key" });
+      return steps;
+    }
+
+    // ---------- 加号面板（两页） ----------
+    const ICONS = {
+      "相册": '<path d="M3 5h18v14H3z" fill="none" stroke="#1a1a1a" stroke-width="2"/><path d="M4 18l6-7 4 4 2-2 4 5z"/>',
+      "拍摄": '<path fill-rule="evenodd" d="M8 5h8l2 3h4v12H2V8h4zM12 10a4 4 0 100 8 4 4 0 000-8z"/>',
+      "视频通话": '<path d="M2 6h13v12H2zM16 11l6-4v10l-6-4z"/>',
+      "位置": '<path fill-rule="evenodd" d="M12 2a7 7 0 017 7c0 5-7 13-7 13S5 14 5 9a7 7 0 017-7zm0 4a3 3 0 100 6 3 3 0 000-6z"/>',
+      "红包": '<path d="M5 3h14v4l-7 4-7-4zM5 9l7 4 7-4v12H5z"/>',
+      "礼物": '<path d="M3 4h18v15h-9l-4 3v-3H3z"/><path d="M3 11h18M12 9c-6-6-6 4 0 0 6-6 6 4 0 0l-3 6m3-6l3 6" fill="none" stroke="#fff" stroke-width="1.5"/>',
+      "转账": '<path d="M3 10l8-6v4h10v2zM21 14l-8 6v-4H3v-2z"/>',
+      "语音输入": '<rect x="9" y="2" width="8" height="13" rx="4" transform="rotate(30 13 8)"/><path d="M5 11c0 9 11 12 14 3M8 19l-3 3" fill="none" stroke="#1a1a1a" stroke-width="2"/>',
+      "收藏": '<path d="M12 2l9 5-9 5-9-5zM3 9l8 4.5V23l-8-5zM21 9l-8 4.5V23l8-5z"/>',
+      "个人名片": '<circle cx="12" cy="8" r="5"/><path d="M3 21c0-5 4-4 6-7h6c2 3 6 2 6 7z"/>',
+      "文件": '<path d="M3 4h7l2 3h9v2H3zM3 10h18v10H3z"/>',
+      "音乐": '<path d="M8 6l13-2v13a3 3 0 11-2-3V8l-9 1.5V19a3 3 0 11-2-3z"/>'
+    };
+    const PLUS_PAGES = [["相册", "拍摄", "视频通话", "位置", "红包", "礼物", "转账", "语音输入"], ["收藏", "个人名片", "文件", "音乐"]];
+    const ICON_IMGS = {};
+    const iconSrc = name => "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 24 24" fill="#1a1a1a">${ICONS[name]}</svg>`);
+
+    function renderPlusPanel() {
+      const pager = document.getElementById("plusPager");
+      pager.innerHTML = PLUS_PAGES.map(page => `
+        <div class="shrink-0 w-full snap-start grid grid-cols-4 gap-y-3 content-start">
+          ${page.map(n => `<button type="button" onclick="onPlusItem('${n}')" class="flex flex-col items-center gap-1.5 cursor-pointer">
+            <span class="w-14 h-14 rounded-2xl bg-white flex items-center justify-center"><img src="${iconSrc(n)}" alt="" class="w-7 h-7" /></span>
+            <span class="text-[11px] text-[#6b6b6b]">${n}</span></button>`).join("")}
+        </div>`).join("");
+      pager.onscroll = () => {
+        const page = Math.round(pager.scrollLeft / (pager.clientWidth || 1));
+        document.querySelectorAll(".plus-dot").forEach((d, i) => d.style.background = i === page ? "#6b6b6b" : "#ddd");
+      };
+    }
+
+    function drawPlusPanel(ctx, top, h) {
+      box(ctx, 0, top, 720, h, 0, tone("#F7F7F7"));
+      PLUS_PAGES[0].forEach((n, i) => {
+        const x = 52 + (i % 4) * 172, y = top + 36 + Math.floor(i / 4) * 178;
+        box(ctx, x, y, 100, 100, 24, tone("#fff"));
+        ctx.filter = state.dark ? "invert(0.85)" : "none";
+        if (ICON_IMGS[n]) ctx.drawImage(ICON_IMGS[n], x + 26, y + 26, 48, 48);
+        ctx.filter = "none";
+        put(ctx, n, x + 50, y + 134, 22, "#6b6b6b", "center");
+      });
+      [346, 374].forEach((x, i) => { ctx.fillStyle = i ? "#ddd" : "#6b6b6b"; ctx.beginPath(); ctx.arc(x, top + h - 24, 6, 0, Math.PI * 2); ctx.fill(); });
+    }
+
+    function onPlusItem(name) {
+      if (name === "视频通话") return quickInsertCall("video");
+      if (name === "相册" || name === "拍摄") return document.getElementById("imagePicker").click();
+      if (name === "文件") return document.getElementById("filePicker").click();
+      const type = { "红包": "redpacket", "转账": "transfer", "位置": "location" }[name];
+      if (type) return openCardModal(type);
+      showToast(`“${name}”还没做`);
+    }
+
+    // ---------- 添加卡片消息 ----------
+    let cardType = "";
+    function openCardModal(type) {
+      closeWxDrawers();
+      cardType = type;
+      const loc = type === "location";
+      document.getElementById("cardModalTitle").textContent = { redpacket: "发红包", transfer: "转账", location: "发位置" }[type];
+      const a = document.getElementById("cardFieldA"), b = document.getElementById("cardFieldB");
+      a.value = b.value = "";
+      a.placeholder = loc ? "地点名称" : "金额，如 52.00";
+      a.inputMode = loc ? "text" : "decimal";
+      b.placeholder = loc ? "详细地址" : (type === "redpacket" ? "祝福语（可留空）" : "转账说明（可留空）");
+      document.getElementById("cardSender").value = currentSender;
+      document.getElementById("cardModal").classList.replace("hidden", "flex");
+    }
+
+    function closeCardModal() {
+      document.getElementById("cardModal").classList.replace("flex", "hidden");
+    }
+
+    function submitCard() {
+      const a = document.getElementById("cardFieldA").value.trim();
+      const b = document.getElementById("cardFieldB").value.trim();
+      let data;
+      if (cardType === "location") {
+        if (!a) return showToast("请填地点名称");
+        data = { name: a, addr: b };
+      } else {
+        const n = Number(a);
+        const max = cardType === "redpacket" ? 200 : 100000;
+        if (!(n > 0 && n <= max)) return showToast(`金额要在 0 到 ${max} 之间`);
+        data = { amount: n.toFixed(2), note: b };
+      }
+      pushMessage(document.getElementById("cardSender").value, cardType, data);
+      closeCardModal();
+    }
+
+    function pushMessage(sender, msgType, data) {
+      state.script.push({ id: Date.now() + Math.random(), kind: "msg", sender, msgType, content: "", ...data });
+      saveState();
+      closeWxDrawers();
+      renderAll();
+      scrollMessagesBottom();
+      showToast("已添加到剧本");
+    }
+
+    function pickFile(event) {
+      const f = event.target.files[0];
+      event.target.value = "";
+      if (!f) return;
+      const size = f.size > 1048576 ? (f.size / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(f.size / 1024)) + " KB";
+      pushMessage(currentSender, "file", { name: f.name, size });
+    }
+
+    async function pickImage(event) {
+      const f = event.target.files[0];
+      event.target.value = "";
+      if (!f) return;
+      const url = URL.createObjectURL(f);
+      const img = await loadImg(url);
+      URL.revokeObjectURL(url);
+      if (!img) return showToast("这张图读不了");
+      const k = Math.min(1, 600 / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * k);
+      c.height = Math.round(img.height * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      pushMessage(currentSender, "image", { src: c.toDataURL("image/jpeg", 0.85), w: c.width, h: c.height });
+    }
+
+    function imageBox(item) {
+      const k = Math.min(260 / item.w, 360 / item.h);
+      return { w: Math.round(item.w * k), h: Math.round(item.h * k) };
+    }
+
+    function messageLabel(item) {
+      return {
+        transfer: `[转账] ¥${item.amount}`, redpacket: `[红包] ${item.note || ""}`,
+        draft: `[打了又删] ${item.content}`, voice: `[语音] ${item.seconds}秒`,
+        location: `[位置] ${item.name}`, file: `[文件] ${item.name}`, image: "[图片]"
+      }[item.msgType];
+    }
+
+    // ==========================================
+    // 打了又删 / 语音条 / 撤回 / 开头锁屏
+    // ==========================================
+    function voiceCanvas(item, wave = -1, showText = false) {
+      const secs = item.seconds;
+      const w = Math.min(430, 150 + secs * 9);
+      const right = item.sender === "right";
+      const probe = document.createElement("canvas").getContext("2d");
+      probe.font = `28px ${UI_FONT}`;
+      const lines = showText && item.transcript ? wrapLines(probe, item.transcript, 386) : [];
+      const c = document.createElement("canvas");
+      c.width = 430;
+      c.height = 74 + (lines.length ? lines.length * 40 + 40 : 0);
+      const ctx = c.getContext("2d");
+      const x = right ? 430 - w : 0;
+      const fg = right ? "#111111" : tone("#191919");
+      box(ctx, x, 0, w, 74, 10, tone(right ? "#95EC69" : "#FFFFFF"));
+      // 声波图标
+      const ox = right ? 430 - 34 : 34, dir = right ? -1 : 1;
+      ctx.fillStyle = ctx.strokeStyle = fg;
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(ox, 37, 4, 0, Math.PI * 2); ctx.fill();
+      [11, 20].forEach((r, i) => {
+        if (wave >= 0 && i >= wave) return;
+        const mid = right ? Math.PI : 0;
+        ctx.beginPath(); ctx.arc(ox, 37, r, mid - 0.75, mid + 0.75); ctx.stroke();
+      });
+      put(ctx, `${secs}"`, ox + dir * 42, 47, 28, fg, right ? "right" : "left");
+      if (lines.length) {
+        const ty = 86, th = lines.length * 40 + 28;
+        box(ctx, right ? 4 : 0, ty, 426, th, 10, tone("#FFFFFF"));
+        lines.forEach((l, i) => put(ctx, l, 24, ty + 44 + i * 40, 28, tone("#191919")));
+      }
+      return c;
+    }
+
+    // 语音播放过程：声波跳动，播完再“转文字”
+    function voiceSteps(item) {
+      const steps = [{ wave: -1, dur: 700 }];
+      const n = Math.ceil((item.length || item.seconds) / 0.3);
+      for (let i = 0; i < n; i++) steps.push({ wave: i % 3, dur: 300, start: i === 0 });
+      steps.push({ wave: -1, dur: 600 });
+      if (item.transcript) steps.push({ wave: -1, showText: true, dur: 800 + item.transcript.length * 120 });
+      return steps;
+    }
+
+    let pendingVoice = null;
+    function openVoiceModal() {
+      pendingVoice = null;
+      document.getElementById("voiceName").textContent = "未选择录音";
+      document.getElementById("voiceText").value = "";
+      document.getElementById("voiceSender").value = currentSender;
+      document.getElementById("voiceModal").classList.replace("hidden", "flex");
+    }
+    function closeVoiceModal() {
+      document.getElementById("voiceModal").classList.replace("flex", "hidden");
+    }
+    async function uploadVoice(event) {
+      const file = event.target.files[0];
+      event.target.value = "";
+      if (!file) return;
+      try {
+        const { id, seconds } = await storeAudio(file);
+        pendingVoice = { audioId: id, length: seconds, seconds: Math.max(1, Math.round(seconds)) };
+        document.getElementById("voiceName").textContent = file.name;
+      } catch (e) { showToast("这个音频格式读不了，换 mp3 / m4a 试试"); }
+    }
+    function submitVoice() {
+      if (!pendingVoice) return showToast("请先选一段录音");
+      pushMessage(document.getElementById("voiceSender").value, "voice",
+        { ...pendingVoice, transcript: document.getElementById("voiceText").value.trim() });
+      closeVoiceModal();
+    }
+
+    function addRecall(targetId) {
+      if (state.script.some(c => c.kind === "recall" && c.target === targetId)) return showToast("这条已经撤回过了");
+      const at = state.script.findIndex(x => x.id === targetId);
+      state.script.splice(at + 1, 0, { id: Date.now() + Math.random(), kind: "recall", target: targetId });
+      saveState();
+      renderAll();
+      showToast("已添加撤回");
+    }
+
+    function recallNotice(t) {
+      return { id: t.id, kind: "system", content: t.sender === "right" ? "你撤回了一条消息" : `“${peerOf(t).name}”撤回了一条消息` };
+    }
+
+    // ---------- 开头锁屏 ----------
+    function lockNotice() {
+      if (state.lockText) return state.lockText;
+      const first = state.script.find(x => x.kind === "msg" && x.sender === "left" && x.msgType !== "draft");
+      if (!first) return "发来一条消息";
+      if (first.msgType === "text") return first.content;
+      return first.msgType === "sticker" ? "[动画表情]" : messageLabel(first).split(" ")[0];
+    }
+
+    const lockFrom = () => peerOf(state.script.find(x => x.sender === "left" && x.msgType !== "draft"));
+
+    function drawLock(ctx, p, avatar, wall) {
+      const W = 720, H = 1280;
+      ctx.save();
+      const g = ctx.createLinearGradient(0, 0, W, H);
+      g.addColorStop(0, "#2b3552"); g.addColorStop(1, "#0d0f18");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+      if (wall) {
+        drawCover(ctx, wall, W, H);
+        box(ctx, 0, 0, W, H, 0, "rgba(0,0,0,0.3)");
+      }
+      put(ctx, `5G  ${state.battery}%`, W - 34, 42, 24, "#fff", "right");
+      put(ctx, state.lockDate || "12月10日 星期四", W / 2, 180, 32, "#fff", "center");
+      put(ctx, state.statusTime, W / 2, 330, 150, "#fff", "center");
+      if (p.notice) {
+        box(ctx, 28, 520, 664, 150, 34, p.pressed ? "rgba(190,190,195,0.95)" : "rgba(240,240,244,0.92)");
+        if (avatar) ctx.drawImage(avatar, 52, 551, 88, 88);
+        put(ctx, state.group ? chatTitle() : state.title, 164, 585, 30, "#111", "left", 380);
+        put(ctx, state.group && !state.lockText ? `${lockFrom().name}: ${lockNotice()}` : lockNotice(), 164, 630, 28, "#333", "left", 500);
+        put(ctx, "现在", 664, 580, 22, "#777", "right");
+      }
+      if (p.dim) box(ctx, 0, 0, W, H, 0, `rgba(0,0,0,${p.dim})`);
+      box(ctx, W / 2 - 130, H - 24, 260, 9, 5, "rgba(255,255,255,0.8)");
+      ctx.restore();
+    }
+
+    const LOCK_STEPS = [
+      { dim: 1, dur: 400 }, { dim: 0.5, dur: 100 }, { dur: 900 },
+      { notice: true, dur: 1500, sound: "in" }, { notice: true, pressed: true, dur: 250 }
+    ];
+
+    function saveLockSettings() {
+      state.lockOn = document.getElementById("lockOn").checked;
+      state.lockDate = document.getElementById("lockDate").value.trim();
+      state.lockText = document.getElementById("lockText").value.trim();
+      saveState();
+    }
+
+    // ==========================================
+    // 锁屏壁纸 / 角色 / 群聊 / 存档
+    // ==========================================
+    let currentWho = "";
+
+    const roleById = id => (state.roles || []).find(r => r.id === id);
+    const groupMembers = () => (state.members || []).map(roleById).filter(Boolean);
+
+    // 左边这条消息是谁发的
+    function peerOf(item) {
+      const r = state.group && item && (roleById(item.who) || groupMembers()[0]);
+      return r ? { name: r.name, avatar: r.avatar } : { name: state.title, avatar: state.leftAvatar };
+    }
+    const chatTitle = () => state.group ? `${state.groupName || "群聊"}(${groupMembers().length + 1})` : state.title;
+    const typingTitle = () => state.group ? chatTitle() : "对方正在输入...";
+
+    function readImage(file, max) {
+      return new Promise((res, rej) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          const k = Math.min(1, max / Math.max(img.width, img.height));
+          const c = document.createElement("canvas");
+          c.width = Math.round(img.width * k);
+          c.height = Math.round(img.height * k);
+          c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+          URL.revokeObjectURL(url);
+          res(c.toDataURL("image/jpeg", 0.85));
+        };
+        img.onerror = rej;
+        img.src = url;
+      });
+    }
+
+    function drawCover(ctx, img, W, H) {
+      const k = Math.max(W / img.width, H / img.height);
+      ctx.drawImage(img, (W - img.width * k) / 2, (H - img.height * k) / 2, img.width * k, img.height * k);
+    }
+
+    async function uploadLockWall(event) {
+      const file = event.target.files[0];
+      event.target.value = "";
+      if (!file) return;
+      try {
+        state.lockWall = await readImage(file, 1280);
+        saveState();
+        showToast("锁屏壁纸已更换");
+      } catch (e) { showToast("这张图读不了"); }
+    }
+    function resetLockWall() { state.lockWall = ""; saveState(); showToast("已恢复默认锁屏"); }
+
+    // ---------- 角色 ----------
+    let newRoleAvatar = "";
+    async function pickRoleAvatar(event) {
+      const file = event.target.files[0];
+      event.target.value = "";
+      if (!file) return;
+      try {
+        newRoleAvatar = await readImage(file, 240);
+        document.getElementById("newRoleImg").src = newRoleAvatar;
+      } catch (e) { showToast("这张图读不了"); }
+    }
+
+    function addRole() {
+      const name = document.getElementById("newRoleName").value.trim();
+      if (!name) return showToast("给角色起个名字");
+      state.roles = [...(state.roles || []), { id: "r_" + Date.now(), name, avatar: newRoleAvatar || DEFAULT_LEFT_AVATAR }];
+      newRoleAvatar = "";
+      document.getElementById("newRoleName").value = "";
+      document.getElementById("newRoleImg").src = DEFAULT_LEFT_AVATAR;
+      saveState();
+      renderAll();
+    }
+
+    function useRole(id) {
+      const r = roleById(id);
+      state.group = false;
+      state.title = r.name;
+      state.leftAvatar = r.avatar;
+      saveState();
+      syncFormFromState();
+      renderAll();
+      showToast(`正在和 ${r.name} 私聊`);
+    }
+
+    function deleteRole(id) {
+      if (!confirm("删除这个角色？")) return;
+      state.roles = state.roles.filter(r => r.id !== id);
+      state.members = (state.members || []).filter(m => m !== id);
+      saveState();
+      renderAll();
+    }
+
+    function toggleMember(id, on) {
+      const set = new Set(state.members || []);
+      on ? set.add(id) : set.delete(id);
+      state.members = [...set];
+      saveState();
+      renderAll();
+    }
+
+    function setGroup(on) {
+      if (on && !groupMembers().length) {
+        document.getElementById("groupOn").checked = false;
+        return showToast("先添加角色，并勾选进群");
+      }
+      state.group = on;
+      saveState();
+      renderAll();
+    }
+
+    function setGroupName(v) {
+      state.groupName = v.trim();
+      saveState();
+      renderChrome();
+    }
+
+    function renderRoles() {
+      const list = document.getElementById("roleList");
+      list.innerHTML = (state.roles || []).map(r => `
+        <div class="flex items-center gap-2 py-1.5">
+          <img src="${r.avatar}" class="w-8 h-8 rounded object-cover" alt="" />
+          <span class="flex-1 truncate">${escapeHtml(r.name)}</span>
+          <label class="flex items-center gap-1"><input type="checkbox" ${(state.members || []).includes(r.id) ? "checked" : ""} onchange="toggleMember('${r.id}', this.checked)" />进群</label>
+          <button onclick="useRole('${r.id}')" class="px-2 py-1 bg-slate-100 rounded">私聊</button>
+          <button onclick="deleteRole('${r.id}')" class="px-1.5 text-rose-500">×</button>
+        </div>`).join("") || '<div class="text-slate-400 py-1">还没有角色</div>';
+
+      const members = groupMembers();
+      if (!members.some(m => m.id === currentWho)) currentWho = members[0] ? members[0].id : "";
+      document.getElementById("groupOn").checked = !!state.group;
+      document.getElementById("groupName").value = state.groupName || "";
+      document.getElementById("whoRow").classList.toggle("hidden", !state.group);
+      document.getElementById("whoSelect").innerHTML = members.map(m => `<option value="${m.id}" ${m.id === currentWho ? "selected" : ""}>${escapeHtml(m.name)}</option>`).join("");
+    }
+
+    // 群聊里给还没署名的对方消息记上当前成员
+    function stampWho() {
+      if (!state.group) return;
+      for (const it of state.script) {
+        if (!it.who && (it.sender === "left" || it.kind === "claim")) it.who = currentWho;
+      }
+    }
+
+    // ---------- 存档 ----------
+    const CHAT_KEYS = ["title", "leftAvatar", "rightAvatar", "wallpaper", "statusTime", "battery", "unreadCount", "script",
+      "group", "groupName", "members", "dark", "lockOn", "lockDate", "lockText", "lockWall", "ringtoneId", "ringtoneName"];
+    const snapshot = () => JSON.parse(JSON.stringify(Object.fromEntries(CHAT_KEYS.map(k => [k, state[k] === undefined ? null : state[k]]))));
+    const listSaves = async () => (await mediaDb("readonly", s => s.get("save_index"))) || [];
+
+    async function saveSlot(id) {
+      try {
+        const saves = await listSaves();
+        let slot = saves.find(x => x.id === id);
+        if (slot && !confirm(`用当前内容覆盖“${slot.name}”？`)) return;
+        if (!slot) {
+          const input = document.getElementById("saveName");
+          slot = { id: "save_" + Date.now(), name: input.value.trim() || chatTitle() };
+          saves.unshift(slot);
+          input.value = "";
+        }
+        await mediaDb("readwrite", s => s.put(snapshot(), slot.id));
+        await mediaDb("readwrite", s => s.put(saves, "save_index"));
+        renderSaves();
+        showToast("已存档");
+      } catch (e) { showToast("存档失败，请用“导出备份”"); }
+    }
+
+    function applySnapshot(data) {
+      state = { ...state, ...data };
+      saveState();
+      syncFormFromState();
+      syncExtraForm();
+      renderAll();
+    }
+
+    async function loadSlot(id) {
+      if (!confirm("读档会替换当前内容（没存的会丢），继续？")) return;
+      const data = await mediaDb("readonly", s => s.get(id));
+      if (data) { applySnapshot(data); showToast("已读档"); }
+    }
+
+    async function deleteSlot(id) {
+      if (!confirm("删除这个存档？")) return;
+      const saves = (await listSaves()).filter(x => x.id !== id);
+      await mediaDb("readwrite", s => s.delete(id));
+      await mediaDb("readwrite", s => s.put(saves, "save_index"));
+      renderSaves();
+    }
+
+    async function renderSaves() {
+      let saves = [];
+      try { saves = await listSaves(); } catch (e) {}
+      document.getElementById("saveList").innerHTML = saves.map(x => `
+        <div class="flex items-center gap-2 py-1.5">
+          <span class="flex-1 truncate">${escapeHtml(x.name)}</span>
+          <button onclick="loadSlot('${x.id}')" class="px-2 py-1 bg-[#07C160] text-white rounded">读档</button>
+          <button onclick="saveSlot('${x.id}')" class="px-2 py-1 bg-slate-100 rounded">覆盖</button>
+          <button onclick="deleteSlot('${x.id}')" class="px-1.5 text-rose-500">×</button>
+        </div>`).join("") || '<div class="text-slate-400 py-1">还没有存档</div>';
+    }
+
+    // 备份文件：当前内容 + 角色 + 表情包 + 用到的音频
+    async function exportBackup() {
+      const data = { chat: snapshot(), roles: state.roles || [], stickers: state.stickers, audio: {} };
+      for (const id of [state.ringtoneId, ...state.script.map(x => x.audioId)].filter(Boolean)) {
+        const buf = await mediaDb("readonly", s => s.get(id));
+        if (!buf) continue;
+        data.audio[id] = await new Promise(res => {
+          const r = new FileReader();
+          r.onload = () => res(r.result);
+          r.readAsDataURL(new Blob([buf]));
+        });
+      }
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: "application/json" }));
+      a.download = `聊天备份_${(state.groupName && state.group ? state.groupName : state.title)}_${Date.now()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    async function importBackup(event) {
+      const file = event.target.files[0];
+      event.target.value = "";
+      if (!file) return;
+      try {
+        const data = JSON.parse(await file.text());
+        if (!Array.isArray(data.chat.script)) throw new Error("bad");
+        if (!confirm("导入会替换当前内容，继续？")) return;
+        for (const [id, url] of Object.entries(data.audio || {})) {
+          const buf = await (await fetch(url)).arrayBuffer();
+          await mediaDb("readwrite", s => s.put(buf, id));
+        }
+        const merge = (a, b) => [...(a || []), ...(b || []).filter(x => !(a || []).some(y => y.id === x.id))];
+        applySnapshot({ ...data.chat, roles: merge(state.roles, data.roles), stickers: merge(state.stickers, data.stickers) });
+        showToast("已导入");
+      } catch (e) { showToast("这个备份文件读不了"); }
+    }
+
+    function syncExtraForm() {
+      document.getElementById("lockOn").checked = !!state.lockOn;
+      document.getElementById("lockDate").value = state.lockDate || "";
+      document.getElementById("lockText").value = state.lockText || "";
+      syncAudioLabels();
+    }
+
+    // ==========================================
+    // 3. 状态与初始化
+    // ==========================================
+    const STORAGE_KEY = "wx_studio_extension_v1";
+    let activeStorageKey = STORAGE_KEY;
+    function setEpisodeStorageKey(key) {
+      const safeKey = String(key || "default").replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 120) || "default";
+      activeStorageKey = `${STORAGE_KEY}:${safeKey}`;
+    }
+
+    const DEMO_SCRIPT = [
+      { id: 1, kind: "time", content: "21:40" },
+      { id: 2, kind: "msg", sender: "left", msgType: "text", content: "在吗？突然想打个电话" },
+      { id: 3, kind: "msg", sender: "right", msgType: "text", content: "在的在的，怎么啦？" },
+      { id: 4, kind: "call", sender: "left", callKind: "voice", ringSec: 2, talkSec: 4 },
+      { id: 5, kind: "msg", sender: "left", msgType: "sticker", stickerId: "st_4" }
+    ];
+
+    let state = {
+      title: "沈砚",
+      leftAvatar: DEFAULT_LEFT_AVATAR,
+      rightAvatar: DEFAULT_RIGHT_AVATAR,
+      wallpaper: "",
+      statusTime: "21:44",
+      battery: 82,
+      unreadCount: 0,
+      speed: 1,
+      stickers: JSON.parse(JSON.stringify(INITIAL_STICKERS)),
+      script: JSON.parse(JSON.stringify(DEMO_SCRIPT))
+    };
+
+    let currentSender = "left";
+    let currentEventType = "text";
+    let editingIdx = -1;
+    let modalSender = "left";
+    let isPlaying = false;
+    let playbackAbort = false;
+    let videoAbort = false;
+
+    function initApp() {
+      try {
+        const raw = localStorage.getItem(activeStorageKey);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = {
+            ...state,
+            ...parsed,
+            stickers: Array.isArray(parsed.stickers) ? parsed.stickers : JSON.parse(JSON.stringify(INITIAL_STICKERS)),
+            script: Array.isArray(parsed.script) ? parsed.script : JSON.parse(JSON.stringify(DEMO_SCRIPT))
+          };
+        }
+      } catch (e) {}
+
+      syncFormFromState();
+      renderEmojiPanel();
+      renderPlusPanel();
+      syncAudioLabels();
+      document.getElementById("lockOn").checked = !!state.lockOn;
+      document.getElementById("lockDate").value = state.lockDate || "";
+      document.getElementById("lockText").value = state.lockText || "";
+      setEventType("text");
+      document.getElementById("newRoleImg").src = DEFAULT_LEFT_AVATAR;
+      renderSaves();
+      renderAll();
+
+      document.getElementById("eventTextInput").addEventListener("keydown", function (e) {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          addScriptEvent();
+        }
+      });
+    }
+
+    function saveState() {
+      stampWho();
+      try {
+        localStorage.setItem(activeStorageKey, JSON.stringify(state));
+      } catch (e) {
+        showToast("存储空间满了，刷新后新内容会丢失");
+      }
+    }
+
+    function syncFormFromState() {
+      document.getElementById("chatTitleInput").value = state.title;
+      document.getElementById("statusTimeInput").value = state.statusTime;
+      document.getElementById("statusBatteryInput").value = state.battery;
+      document.getElementById("unreadCountInput").value = state.unreadCount;
+      document.getElementById("playbackSpeedSelect").value = String(state.speed || 1);
+      document.getElementById("previewLeftAvatar").src = state.leftAvatar;
+      document.getElementById("previewRightAvatar").src = state.rightAvatar;
+    }
+
+    function switchMobileTab(tab) {
+      const previewSec = document.getElementById("previewSection");
+      const editorSec = document.getElementById("editorSection");
+      const b1 = document.getElementById("mobileTabPreview");
+      const b2 = document.getElementById("mobileTabEditor");
+      if (tab === "preview") {
+        previewSec.classList.remove("hidden");
+        editorSec.classList.add("hidden", "lg:block");
+        b1.className = "py-1.5 text-xs font-semibold rounded-lg bg-slate-800 text-white cursor-pointer";
+        b2.className = "py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 cursor-pointer";
+      } else {
+        previewSec.classList.add("hidden", "lg:flex");
+        editorSec.classList.remove("hidden");
+        b2.className = "py-1.5 text-xs font-semibold rounded-lg bg-slate-800 text-white cursor-pointer";
+        b1.className = "py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 cursor-pointer";
+      }
+    }
+
+    // ==========================================
+    // 4. 设置、头像与表情包管理（支持删除和上传）
+    // ==========================================
+    function updateSettings() {
+      state.title = document.getElementById("chatTitleInput").value || "微信好友";
+      state.statusTime = document.getElementById("statusTimeInput").value || "21:44";
+      state.battery = Math.min(100, Math.max(5, parseInt(document.getElementById("statusBatteryInput").value) || 82));
+      state.unreadCount = Math.max(0, parseInt(document.getElementById("unreadCountInput").value) || 0);
+      state.speed = parseFloat(document.getElementById("playbackSpeedSelect").value) || 1;
+      saveState();
+      if (!isPlaying) renderChrome();
+    }
+
+    function uploadAvatar(side, event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        if (side === "left") {
+          state.leftAvatar = e.target.result;
+          document.getElementById("previewLeftAvatar").src = e.target.result;
+        } else {
+          state.rightAvatar = e.target.result;
+          document.getElementById("previewRightAvatar").src = e.target.result;
+        }
+        saveState();
+        renderMessages(state.script);
+        showToast(side === "left" ? "已更换对方头像" : "已更换我的头像");
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function uploadWallpaper(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        state.wallpaper = e.target.result;
+        saveState();
+        renderChrome();
+        showToast("已更换聊天背景");
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function resetWallpaper() {
+      state.wallpaper = "";
+      saveState();
+      renderChrome();
+      showToast("已恢复默认聊天背景");
+    }
+
+    function uploadCustomStickers(event) {
+      const files = Array.from(event.target.files || []);
+      if (!files.length) return;
+      files.forEach((file, idx) => {
+        const reader = new FileReader();
+        reader.onload = e => {
+          state.stickers.push({
+            id: "st_" + Date.now() + "_" + idx + "_" + Math.random().toString(36).slice(2, 6),
+            name: file.name.replace(/\.[^/.]+$/, "") || "表情包",
+            src: e.target.result
+          });
+          saveState();
+          renderStickers();
+        };
+        reader.readAsDataURL(file);
+      });
+      event.target.value = "";
+      showToast(`已添加 ${files.length} 个表情包`);
+    }
+
+    function deleteSticker(stickerId, event) {
+      if (event) event.stopPropagation();
+      state.stickers = state.stickers.filter(s => s.id !== stickerId);
+      saveState();
+      renderStickers();
+      showToast("已删除该表情包");
+    }
+
+    function renderStickers() {
+      // 1. 表情包管理网格（带右上角 × 删除）
+      const mgrGrid = document.getElementById("stickerManagerGrid");
+      if (state.stickers.length === 0) {
+        mgrGrid.innerHTML = `<div class="col-span-full text-xs text-slate-400 py-3 text-center">表情包库为空，点击上方“+ 上传表情包”添加</div>`;
+      } else {
+        mgrGrid.innerHTML = state.stickers.map(st => `
+          <div class="relative group bg-slate-50 border border-slate-200 rounded-xl p-1.5 flex flex-col items-center">
+            <button type="button" onclick="deleteSticker('${st.id}', event)" title="删除表情包" class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-rose-500 text-white text-xs font-bold flex items-center justify-center shadow-sm hover:bg-rose-600 cursor-pointer z-10">
+              &times;
+            </button>
+            <img src="${st.src}" alt="${escapeHtml(st.name)}" class="w-14 h-14 object-contain rounded-md" />
+            <span class="text-[10px] text-slate-500 truncate w-full text-center mt-1">${escapeHtml(st.name)}</span>
+          </div>
+        `).join("");
+      }
+
+      // 2. 添加事件面板里的表情包选择网格
+      const compGrid = document.getElementById("composerStickerGrid");
+      if (state.stickers.length === 0) {
+        compGrid.innerHTML = `<div class="col-span-full text-xs text-slate-400 py-2">暂无表情包，请先在下方“表情包管理”中上传</div>`;
+      } else {
+        compGrid.innerHTML = state.stickers.map(st => `
+          <button type="button" onclick="addStickerEvent('${st.id}')" class="p-1.5 rounded-xl border border-slate-200 hover:border-[#07C160] bg-slate-50 hover:bg-[#07C160]/5 flex flex-col items-center cursor-pointer transition">
+            <img src="${st.src}" alt="${escapeHtml(st.name)}" class="w-12 h-12 object-contain" />
+            <span class="text-[10px] text-slate-600 truncate w-full text-center mt-1">${escapeHtml(st.name)}</span>
+          </button>
+        `).join("");
+      }
+
+      // 3. 微信屏幕内表情抽屉中的自定义表情包网格
+      const drawerGrid = document.getElementById("drawerStickerGrid");
+      if (state.stickers.length === 0) {
+        drawerGrid.innerHTML = `<div class="col-span-4 text-[11px] text-slate-400 py-6 text-center">暂无表情包</div>`;
+      } else {
+        drawerGrid.innerHTML = state.stickers.map(st => `
+          <div class="relative bg-white rounded-lg p-1 border border-slate-200/80 flex items-center justify-center">
+            <button type="button" onclick="deleteSticker('${st.id}', event)" class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500 text-white text-[10px] leading-none flex items-center justify-center cursor-pointer">&times;</button>
+            <img src="${st.src}" onclick="sendStickerFromDrawer('${st.id}')" class="w-12 h-12 object-contain cursor-pointer" />
+          </div>
+        `).join("");
+      }
+    }
+
+    function renderEmojiPanel() {
+      const grid = document.getElementById("drawerEmojiGrid");
+      grid.innerHTML = WX_EMOJIS.map(em => `
+        <button type="button" onclick="insertEmojiToComposer('${em}')" class="text-xl h-8 flex items-center justify-center hover:bg-black/5 rounded cursor-pointer">${em}</button>
+      `).join("");
+    }
+
+    function insertEmojiToComposer(em) {
+      const inp = document.getElementById("eventTextInput");
+      inp.value += em;
+      inp.focus();
+      closeWxDrawers();
+    }
+
+    function sendStickerFromDrawer(stickerId) {
+      state.script.push({
+        id: Date.now() + Math.random(),
+        kind: "msg",
+        sender: currentSender,
+        msgType: "sticker",
+        stickerId
+      });
+      saveState();
+      closeWxDrawers();
+      renderAll();
+      scrollMessagesBottom();
+      showToast("已发送表情包");
+    }
+
+    // ==========================================
+    // 5. 事件添加与剧本控制
+    // ==========================================
+    function setSender(side) {
+      currentSender = side;
+      const lb = document.getElementById("senderLeftBtn");
+      const rb = document.getElementById("senderRightBtn");
+      if (side === "left") {
+        lb.className = "px-3 py-1 text-xs font-semibold rounded-md transition cursor-pointer bg-white text-slate-800 shadow-2xs";
+        rb.className = "px-3 py-1 text-xs font-semibold rounded-md transition cursor-pointer text-slate-500 hover:text-slate-700";
+      } else {
+        rb.className = "px-3 py-1 text-xs font-semibold rounded-md transition cursor-pointer bg-[#95EC69] text-[#191919] shadow-2xs";
+        lb.className = "px-3 py-1 text-xs font-semibold rounded-md transition cursor-pointer text-slate-500 hover:text-slate-700";
+      }
+    }
+
+    function setEventType(type) {
+      currentEventType = type;
+      document.querySelectorAll(".etype-btn").forEach(btn => {
+        if (btn.dataset.etype === type) {
+          btn.className = "etype-btn px-2.5 py-1.5 text-xs font-medium rounded-lg border border-[#07C160] bg-[#07C160]/10 text-[#07C160] cursor-pointer";
+        } else {
+          btn.className = "etype-btn px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer";
+        }
+      });
+
+      const textBox = document.getElementById("formTextBox");
+      const stickerBox = document.getElementById("formStickerBox");
+      const callBox = document.getElementById("formCallBox");
+      const addRow = document.getElementById("addEventBtnRow");
+      const pinyinRow = document.getElementById("customPinyinRow");
+      const presets = document.getElementById("quickPresetsArea");
+      const input = document.getElementById("eventTextInput");
+
+      textBox.classList.add("hidden");
+      stickerBox.classList.add("hidden");
+      callBox.classList.add("hidden");
+      addRow.classList.remove("hidden");
+      pinyinRow.classList.add("hidden");
+      document.getElementById("draftRow").classList.toggle("hidden", type !== "text");
+      presets.innerHTML = "";
+
+      if (type === "text") {
+        textBox.classList.remove("hidden");
+        pinyinRow.classList.remove("hidden");
+        input.placeholder = "输入聊天内容...（播放时会自动敲拼音字母并选词上屏）";
+      } else if (type === "sticker") {
+        stickerBox.classList.remove("hidden");
+        addRow.classList.add("hidden");
+      } else if (type === "call") {
+        callBox.classList.remove("hidden");
+      } else if (type === "time") {
+        textBox.classList.remove("hidden");
+        input.placeholder = "如：22:15 或 昨天 23:40";
+        presets.innerHTML = ["刚刚", "22:15", "昨天 23:40"].map(t => `<button type="button" onclick="quickAddText('${t}')" class="px-2 py-1 text-[11px] bg-slate-100 hover:bg-slate-200 rounded text-slate-600 cursor-pointer">+ ${t}</button>`).join("");
+      } else if (type === "system") {
+        textBox.classList.remove("hidden");
+        input.placeholder = "如：你撤回了一条消息";
+        const peer = state.title || "对方";
+        presets.innerHTML = ["你撤回了一条消息", `“${peer}”撤回了一条消息`, `我拍了拍“${peer}”`].map(t => `<button type="button" onclick="quickAddText('${t.replace(/'/g, "\\'")}')" class="px-2 py-1 text-[11px] bg-slate-100 hover:bg-slate-200 rounded text-slate-600 cursor-pointer">+ ${t}</button>`).join("");
+      }
+    }
+
+    function quickAddText(val) {
+      document.getElementById("eventTextInput").value = val;
+      addScriptEvent();
+    }
+
+    function addScriptEvent() {
+      const id = Date.now() + Math.random();
+      if (currentEventType === "text") {
+        const val = document.getElementById("eventTextInput").value;
+        if (!val.trim()) return showToast("请输入聊天文字");
+        const customPinyin = document.getElementById("customPinyinInput").value.trim();
+        state.script.push({
+          id,
+          kind: "msg",
+          sender: currentSender,
+          msgType: document.getElementById("draftCheck").checked ? "draft" : "text",
+          content: val,
+          customPinyin
+        });
+        document.getElementById("eventTextInput").value = "";
+        document.getElementById("customPinyinInput").value = "";
+        document.getElementById("draftCheck").checked = false;
+      } else if (currentEventType === "time" || currentEventType === "system") {
+        const val = document.getElementById("eventTextInput").value.trim();
+        if (!val) return showToast("请输入内容");
+        state.script.push({ id, kind: currentEventType, content: val });
+        document.getElementById("eventTextInput").value = "";
+      } else if (currentEventType === "call") {
+        const callKind = document.getElementById("callKindSelect").value;
+        const talkSec = Math.min(600, Math.max(1, parseInt(document.getElementById("callSecondsInput").value) || 5));
+        const ringSec = Math.min(15, Math.max(1, parseInt(document.getElementById("callRingSecondsInput").value) || 2));
+        const audio = pendingCallAudio || {};
+        state.script.push({ id, kind: "call", sender: currentSender, callKind, ringSec, talkSec, audioId: audio.id, audioName: audio.name });
+        pendingCallAudio = null;
+        syncAudioLabels();
+      }
+
+      saveState();
+      renderAll();
+      scrollMessagesBottom();
+      showToast("已添加到剧本");
+    }
+
+    function addStickerEvent(stickerId) {
+      state.script.push({
+        id: Date.now() + Math.random(),
+        kind: "msg",
+        sender: currentSender,
+        msgType: "sticker",
+        stickerId
+      });
+      saveState();
+      renderAll();
+      scrollMessagesBottom();
+      showToast("表情包已添加到剧本");
+    }
+
+    function quickInsertCall(callKind) {
+      closeWxDrawers();
+      state.script.push({
+        id: Date.now() + Math.random(),
+        kind: "call",
+        sender: currentSender,
+        callKind,
+        ringSec: 2,
+        talkSec: 4
+      });
+      saveState();
+      renderAll();
+      scrollMessagesBottom();
+      showToast(`已插入${callKind === "video" ? "视频" : "语音"}通话事件`);
+    }
+
+    // ==========================================
+    // 6. 微信屏幕渲染（气泡、表情包、通话记录）
+    // ==========================================
+    function renderAll() {
+      renderRoles();
+      renderChrome();
+      renderStickers();
+      renderMessages(state.script);
+      renderTimelineList();
+      document.getElementById("mobileTabCount").textContent = state.script.length;
+    }
+
+    function toggleDark() {
+      state.dark = !state.dark;
+      saveState();
+      if (!isPlaying) { renderChrome(); renderMessages(state.script); }
+    }
+
+    // 导出视频和长图用的配色：浅色值 -> 深色值
+    function tone(light) {
+      if (!state.dark) return light;
+      return { "#EDEDED": "#111111", "#DCDCDC": "#2A2A2A", "#F7F7F7": "#1E1E1E", "#FFFFFF": "#2C2C2C", "#fff": "#2C2C2C",
+        "#95EC69": "#3EB575", "#191919": "#D5D5D5", "#D1D5DB": "#2B2B2B", "#AEB4BE": "#464646", "#111827": "#FFFFFF" }[light] || light;
+    }
+
+    function renderChrome(overrideTitle = null) {
+      const cap = document.getElementById("wechat-capture");
+      cap.classList.toggle("wx-dark", !!state.dark);
+      document.getElementById("darkBtn").textContent = state.dark ? "☀️ 浅色" : "🌙 深色";
+      cap.style.backgroundImage = state.wallpaper ? `url(${state.wallpaper})` : "none";
+      document.getElementById("statusTimeDisplay").textContent = state.statusTime;
+      document.getElementById("statusBatteryFill").style.width = `${state.battery}%`;
+      document.getElementById("chatTitleDisplay").textContent = overrideTitle || chatTitle();
+
+      const badge = document.getElementById("unreadBadgeDisplay");
+      if (state.unreadCount > 0) {
+        badge.textContent = state.unreadCount;
+        badge.classList.remove("hidden");
+      } else {
+        badge.classList.add("hidden");
+      }
+    }
+
+    function formatDurationMMSS(sec) {
+      const s = Math.max(0, parseInt(sec) || 0);
+      const mm = String(Math.floor(s / 60)).padStart(2, "0");
+      const ss = String(s % 60).padStart(2, "0");
+      return `${mm}:${ss}`;
+    }
+
+    function findStickerSrc(stickerId) {
+      const found = state.stickers.find(x => x.id === stickerId);
+      if (found) return found.src;
+      return INITIAL_STICKERS[0].src;
+    }
+
+    function buildEventDomHtml(item, idx, animate = false) {
+      const anim = animate ? "msg-animate-in" : "";
+
+      if (item.kind === "time") {
+        return `
+          <div onclick="openEditModal(${idx})" class="flex justify-center my-1 cursor-pointer ${anim}">
+            <span class="text-[11px] text-[#888888] bg-black/[0.04] px-2 py-0.5 rounded-[4px]">${escapeHtml(item.content)}</span>
+          </div>
+        `;
+      }
+
+      if (item.kind === "system") {
+        return `
+          <div onclick="openEditModal(${idx})" class="flex justify-center my-1 px-6 text-center cursor-pointer ${anim}">
+            <span class="text-[11px] text-[#888888]">${escapeHtml(item.content)}</span>
+          </div>
+        `;
+      }
+
+      const isRight = item.sender === "right";
+      const avatarSrc = isRight ? state.rightAvatar : peerOf(item).avatar;
+      const nameTag = state.group && !isRight ? `<span class="text-[11px] text-[#888] leading-none mb-1">${escapeHtml(peerOf(item).name)}</span>` : "";
+      let innerHtml = "";
+
+      if (item.kind === "msg" && item.msgType === "text") {
+        innerHtml = `<div class="${isRight ? "wx-bubble-right" : "wx-bubble-left"} px-3 py-2 text-[15px] leading-[1.42] max-w-[245px]">${escapeHtml(item.content)}</div>`;
+      } else if (item.kind === "msg" && item.msgType === "sticker") {
+        // 表情包：无气泡框，纯大图显示
+        const src = findStickerSrc(item.stickerId);
+        innerHtml = `<img src="${src}" alt="表情包" class="w-28 h-28 object-contain rounded-[8px] block" />`;
+      } else if (item.kind === "msg" && CARD_TYPES.includes(item.msgType)) {
+        const money = item.msgType === "transfer" || item.msgType === "redpacket";
+        const tail = money ? `<span style="position:absolute;top:13px;${isRight ? "right:-5px;border-width:6px 0 6px 6px;border-color:transparent transparent transparent " : "left:-5px;border-width:6px 6px 6px 0;border-color:transparent "}${item.claimed ? "#F8D9B5" : "#EDA150"}${isRight ? "" : " transparent transparent"};border-style:solid"></span>` : "";
+        innerHtml = `<div class="relative">${tail}<img src="${cardCanvas(item).toDataURL()}" alt="${escapeHtml(messageLabel(item))}" class="w-[225px] block" /></div>`;
+      } else if (item.kind === "msg" && item.msgType === "voice") {
+        const v = voiceCanvas(item, item.wave === undefined ? -1 : item.wave, item.showText);
+        const color = isRight ? tone("#95EC69") : tone("#FFFFFF");
+        const side = isRight ? `right:-5px;border-width:6px 0 6px 6px;border-color:transparent transparent transparent ${color}` : `left:-5px;border-width:6px 6px 6px 0;border-color:transparent ${color} transparent transparent`;
+        innerHtml = `<div class="relative"><span style="position:absolute;top:13px;border-style:solid;${side}"></span><img src="${v.toDataURL()}" alt="语音" class="block" style="width:215px" /></div>`;
+      } else if (item.kind === "msg" && item.msgType === "image") {
+        const b = imageBox(item);
+        innerHtml = `<img src="${item.src}" alt="图片" class="rounded-[6px] block" style="width:${b.w / 2}px;height:${b.h / 2}px" />`;
+      } else if (item.kind === "call") {
+        const isVideo = item.callKind === "video";
+        const durStr = formatDurationMMSS(item.talkSec || 5);
+        const phoneSvg = isVideo
+          ? `<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>`
+          : `<svg class="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M6.62 10.79a15.053 15.053 0 006.59 6.59l2.2-2.2a1 1 0 011.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 011 1V20a1 1 0 01-1 1C10.61 21 3 13.39 3 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.46.57 3.58a1 1 0 01-.24 1.01l-2.2 2.2z"/></svg>`;
+        innerHtml = `
+          <div class="${isRight ? "wx-bubble-right flex-row-reverse" : "wx-bubble-left"} px-3 py-2 text-[14px] flex items-center gap-2">
+            ${phoneSvg}
+            <span>通话时长 ${durStr}</span>
+          </div>
+        `;
+      }
+
+      return `
+        <div onclick="openEditModal(${idx})" class="flex items-start gap-2.5 ${isRight ? "flex-row-reverse" : ""} cursor-pointer ${anim}">
+          <img src="${avatarSrc}" alt="头像" class="wx-avatar" />
+          <div class="flex flex-col ${isRight ? "items-end" : "items-start"}">${nameTag}${innerHtml}</div>
+        </div>
+      `;
+    }
+
+    function renderMessages(list) {
+      const box = document.getElementById("chatMessagesContainer");
+      if (!list || list.length === 0) {
+        box.innerHTML = `<div class="h-60 flex items-center justify-center text-xs text-slate-400">剧本为空，请在右侧添加对话、表情包或通话事件</div>`;
+        return;
+      }
+      box.innerHTML = list.map((it, i) => {
+        const view = displayItem(it, list);
+        return view ? buildEventDomHtml(view, i, false) : "";
+      }).join("");
+    }
+
+    // ==========================================
+    // 7. 微信抽屉面板与 iOS 26键拼音打字动画引擎
+    // ==========================================
+    function closeWxDrawers() {
+      document.getElementById("wxEmojiDrawer").classList.remove("open");
+      document.getElementById("wxMoreDrawer").classList.remove("open");
+    }
+
+    function toggleWxDrawer(which) {
+      const emojiDrawer = document.getElementById("wxEmojiDrawer");
+      const moreDrawer = document.getElementById("wxMoreDrawer");
+      document.getElementById("iosVirtualKeyboard").classList.remove("open");
+
+      if (which === "emoji") {
+        moreDrawer.classList.remove("open");
+        emojiDrawer.classList.toggle("open");
+      } else {
+        emojiDrawer.classList.remove("open");
+        moreDrawer.classList.toggle("open");
+      }
+    }
+
+    function switchDrawerSubTab(sub) {
+      const tEmoji = document.getElementById("drawerTabEmoji");
+      const tSticker = document.getElementById("drawerTabSticker");
+      const gEmoji = document.getElementById("drawerEmojiGrid");
+      const gSticker = document.getElementById("drawerStickerGrid");
+
+      if (sub === "emoji") {
+        tEmoji.className = "px-2.5 py-0.5 rounded-md font-semibold bg-white text-[#191919] shadow-2xs cursor-pointer";
+        tSticker.className = "px-2.5 py-0.5 rounded-md font-medium text-slate-600 hover:bg-white/60 cursor-pointer";
+        gEmoji.classList.remove("hidden");
+        gSticker.classList.add("hidden");
+        gSticker.classList.remove("grid");
+      } else {
+        tSticker.className = "px-2.5 py-0.5 rounded-md font-semibold bg-white text-[#191919] shadow-2xs cursor-pointer";
+        tEmoji.className = "px-2.5 py-0.5 rounded-md font-medium text-slate-600 hover:bg-white/60 cursor-pointer";
+        gEmoji.classList.add("hidden");
+        gSticker.classList.remove("hidden");
+        gSticker.classList.add("grid");
+      }
+    }
+
+    function setKeyboardOpen(open) {
+      const kb = document.getElementById("iosVirtualKeyboard");
+      const hb = document.getElementById("footerHomeBar");
+      if (open) {
+        closeWxDrawers();
+        kb.classList.add("open");
+        hb.classList.add("hidden");
+      } else {
+        kb.classList.remove("open");
+        hb.classList.remove("hidden");
+        hideKeyPopup();
+      }
+      setTimeout(scrollMessagesBottom, 50);
+    }
+
+    function updateComposerDisplay(committed, pinyinStr, showCursor) {
+      document.getElementById("liveCommittedText").textContent = committed || "";
+      const pyEl = document.getElementById("livePinyinText");
+      if (pinyinStr) {
+        pyEl.textContent = pinyinStr;
+        pyEl.classList.remove("hidden");
+      } else {
+        pyEl.textContent = "";
+        pyEl.classList.add("hidden");
+      }
+
+      const cur = document.getElementById("liveTypingCursor");
+      if (showCursor) cur.classList.remove("hidden");
+      else cur.classList.add("hidden");
+
+      const actionBtn = document.getElementById("footerActionBtn");
+      if ((committed && committed.length > 0) || (pinyinStr && pinyinStr.length > 0)) {
+        actionBtn.className = "px-2.5 h-7 rounded-[5px] bg-[#07C160] text-white text-[12px] font-semibold flex items-center justify-center shrink-0 cursor-pointer";
+        actionBtn.innerHTML = "发送";
+      } else {
+        actionBtn.className = "w-7 h-7 rounded-full border-[1.6px] border-[#191919] flex items-center justify-center shrink-0 text-[#191919] cursor-pointer";
+        actionBtn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M12 7v10M7 12h10"/></svg>`;
+      }
+    }
+
+    function showKeyPopup(keyUpper) {
+      const kb = document.getElementById("iosVirtualKeyboard");
+      const keyEl = kb.querySelector(`[data-key="${keyUpper}"]`);
+      const popup = document.getElementById("iosKeyPopup");
+      if (!keyEl) return;
+
+      keyEl.classList.add("pressed");
+      if (/^[A-Z]$/.test(keyUpper)) {
+        const rect = keyEl.getBoundingClientRect();
+        popup.textContent = keyUpper.toLowerCase();
+        popup.style.left = `${rect.left + rect.width / 2 - 22}px`;
+        popup.style.top = `${rect.top - 58}px`;
+        popup.classList.remove("hidden");
+      }
+
+      setTimeout(() => {
+        keyEl.classList.remove("pressed");
+        popup.classList.add("hidden");
+      }, 105);
+    }
+
+    function hideKeyPopup() {
+      document.getElementById("iosKeyPopup").classList.add("hidden");
+    }
+
+    function sleep(ms) {
+      return new Promise(r => setTimeout(r, ms));
+    }
+
+    // ---------- 通话界面 ----------
+    function drawCallScreen(ctx, c, avatar) {
+      const W = 720, H = 1280, FONT = "-apple-system, BlinkMacSystemFont, PingFang SC, sans-serif";
+      ctx.save();
+      ctx.fillStyle = "#222";
+      ctx.fillRect(0, 0, W, H);
+      // 头像缩小再放大做模糊背景（苹果浏览器也支持）
+      if (avatar) {
+        const tiny = document.createElement("canvas");
+        tiny.width = 9; tiny.height = 16;
+        tiny.getContext("2d").drawImage(avatar, -3.5, 0, 16, 16);
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(tiny, -60, -100, W + 120, H + 200);
+      }
+      ctx.fillStyle = "rgba(15,15,17,0.74)";
+      ctx.fillRect(0, 0, W, H);
+
+      const text = (t, x, y, size, color) => {
+        ctx.font = `${size}px ${FONT}`;
+        ctx.fillStyle = color;
+        ctx.textAlign = "center";
+        ctx.fillText(t, x, y);
+      };
+
+      // 状态栏
+      text(state.statusTime, 70, 42, 24, "#fff");
+      text(`5G  ${state.battery}%`, W - 90, 42, 24, "#fff");
+      // 左上角小窗按钮
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 4;
+      roundRect(ctx, 52, 100, 34, 34, 5); ctx.stroke();
+      ctx.fillStyle = "#333";
+      roundRect(ctx, 74, 120, 22, 22, 4); ctx.fill(); ctx.stroke();
+
+      // 头像和备注
+      ctx.save();
+      roundRect(ctx, 273, 370, 174, 174, 18);
+      ctx.clip();
+      if (avatar) ctx.drawImage(avatar, 273, 370, 174, 174);
+      ctx.restore();
+      text(peerOf(c).name, W / 2, 628, 38, "#fff");
+
+      const grey = "rgba(255,255,255,0.55)";
+      const phone = new Path2D("M6.62 10.79a15.05 15.05 0 006.59 6.59l2.2-2.2a1 1 0 011.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 011 1V20a1 1 0 01-1 1C10.61 21 3 13.39 3 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.46.57 3.58a1 1 0 01-.24 1.01z");
+      const button = (x, color, label, icon) => {
+        ctx.fillStyle = color;
+        ctx.beginPath(); ctx.arc(x, 1060, 66, 0, Math.PI * 2); ctx.fill();
+        ctx.save();
+        ctx.translate(x, 1060);
+        const dark = color === "#FFFFFF";
+        ctx.fillStyle = ctx.strokeStyle = dark ? "#222" : "#fff";
+        ctx.lineWidth = 5;
+        ctx.lineCap = "round";
+        if (icon === "answer" || icon === "hangup") {
+          if (icon === "hangup") ctx.rotate(Math.PI * 0.75);
+          ctx.scale(3, 3);
+          ctx.translate(-12, -12);
+          ctx.fill(phone);
+        } else if (icon === "mic") {
+          roundRect(ctx, -11, -32, 22, 42, 11); ctx.fill();
+          ctx.beginPath(); ctx.arc(0, -2, 22, 0, Math.PI); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(0, 20); ctx.lineTo(0, 32); ctx.stroke();
+        } else if (icon === "speaker") {
+          ctx.beginPath();
+          [[-28, -11], [-15, -11], [3, -28], [3, 28], [-15, 11], [-28, 11]].forEach(([a, b], i) => i ? ctx.lineTo(a, b) : ctx.moveTo(a, b));
+          ctx.fill();
+          [14, 27].forEach(r => { ctx.beginPath(); ctx.arc(5, 0, r, -0.8, 0.8); ctx.stroke(); });
+        } else if (icon === "camera") {
+          roundRect(ctx, -30, -20, 42, 40, 7); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(32, -18); ctx.lineTo(32, 18); ctx.fill();
+        }
+        ctx.restore();
+        text(label, x, 1172, 24, "rgba(255,255,255,0.85)");
+      };
+
+      const video = c.kind === "video";
+      const word = video ? "视频通话" : "语音通话";
+      if (c.phase === "ring" && c.sender === "left") {
+        // 对方打来
+        text(`邀请你${word}`, W / 2, 925, 28, grey);
+        button(206, "#E8534A", "拒绝", "hangup");
+        button(514, "#4CB05A", "接听", "answer");
+      } else {
+        text(c.phase === "ring" ? "正在等待对方接受邀请" : formatDurationMMSS(c.sec), W / 2, 925, 28, grey);
+        button(130, "#FFFFFF", "麦克风已开", "mic");
+        button(360, "#E8534A", c.phase === "ring" ? "取消" : "挂断", "hangup");
+        button(590, "#FFFFFF", video ? "摄像头已开" : "扬声器已开", video ? "camera" : "speaker");
+      }
+
+      ctx.fillStyle = "rgba(255,255,255,0.7)";
+      roundRect(ctx, W / 2 - 130, H - 24, 260, 9, 5); ctx.fill();
+      ctx.restore();
+    }
+
+    function playTone(freq, delay, dur) {
+      if (!soundEnabled) return;
+      try {
+        ensureAudio();
+        const t = audioCtx.currentTime + delay;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.exponentialRampToValueAtTime(0.1, t + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        osc.connect(gain);
+        connectOut(gain);
+        osc.start(t);
+        osc.stop(t + dur + 0.02);
+      } catch (e) {}
+    }
+
+    // 铃声（自己合成的，不是微信原版）
+    function playRingSound() {
+      [659, 880, 784, 1047].forEach((f, i) => playTone(f, i * 0.16, 0.22));
+    }
+
+    async function runCallOverlay(item, speed) {
+      const canvas = document.getElementById("wxCallOverlay");
+      const ctx = canvas.getContext("2d");
+      const avatar = await loadImg(peerOf(item).avatar); // 通话界面显示的永远是对方
+      const base = { sender: item.sender, kind: item.callKind, who: item.who };
+      canvas.classList.remove("hidden");
+
+      const ringtone = await getAudio(state.ringtoneId);
+      const voice = await getAudio(item.audioId);
+      const ringSec = item.ringSec || 2;
+      if (ringtone) startClip(ringtone, true);
+      for (let t = 0; t < ringSec * 2 && !playbackAbort; t++) {
+        drawCallScreen(ctx, { ...base, phase: "ring" }, avatar);
+        if (!ringtone && t % 3 === 0) playRingSound();
+        await sleep(500 / speed);
+      }
+      stopClips();
+      const step = voice ? 1000 : 1000 / speed; // 有录音时按真实时间走
+      if (!playbackAbort) startClip(voice, false);
+      for (let sec = 0; sec <= (item.talkSec || 4) && !playbackAbort; sec++) {
+        drawCallScreen(ctx, { ...base, phase: "talk", sec }, avatar);
+        await sleep(step);
+      }
+      stopClips();
+      canvas.classList.add("hidden");
+    }
+
+    async function startDynamicPlayback(fullscreenMode = false) {
+      if (!state.script.length) return showToast("请先添加剧本事件");
+      if (isPlaying) {
+        stopDynamicPlayback();
+        await sleep(120);
+      }
+
+      switchMobileTab("preview");
+      isPlaying = true;
+      playbackAbort = false;
+      const speed = state.speed || 1;
+
+      if (fullscreenMode) {
+        document.getElementById("appHeader").classList.add("hidden");
+        document.getElementById("editorSection").classList.add("hidden");
+        document.getElementById("previewControlBar").classList.add("hidden");
+        document.getElementById("purePlayFloatingBar").classList.remove("hidden");
+        document.getElementById("purePlayFloatingBar").classList.add("flex");
+      }
+
+      const container = document.getElementById("chatMessagesContainer");
+      container.innerHTML = "";
+      updateComposerDisplay("", "", false);
+      setKeyboardOpen(false);
+      renderChrome();
+
+      await sleep(400 / speed);
+
+      if (state.lockOn) {
+        const page = document.getElementById("wxCallOverlay");
+        const peer = await loadImg(lockFrom().avatar);
+        const wall = await loadImg(state.lockWall || state.wallpaper);
+        page.classList.remove("hidden");
+        for (const st of LOCK_STEPS) {
+          if (playbackAbort) break;
+          drawLock(page.getContext("2d"), st, peer, wall);
+          if (st.sound) playMsgPopSound(true);
+          await sleep(st.dur / speed);
+        }
+        page.classList.add("hidden");
+      }
+
+      for (let i = 0; i < state.script.length; i++) {
+        if (playbackAbort) break;
+        const item = state.script[i];
+        const nextItem = state.script[i + 1];
+
+        if (item.kind === "time" || item.kind === "system") {
+          setKeyboardOpen(false);
+          container.insertAdjacentHTML("beforeend", buildEventDomHtml(item, i, true));
+          scrollMessagesBottom();
+          await sleep(600 / speed);
+          continue;
+        }
+
+        if (item.kind === "recall") {
+          setKeyboardOpen(false);
+          await sleep(1500 / speed);
+          if (playbackAbort) break;
+          renderMessages(state.script.slice(0, i + 1));
+          scrollMessagesBottom();
+          await sleep(900 / speed);
+          continue;
+        }
+
+        if (item.msgType === "draft") {
+          if (item.sender === "left") {
+            // 对方打了又删：顶部“正在输入”闪两下
+            for (const [title, ms] of [[typingTitle(), 1800], [null, 900], [typingTitle(), 1200], [null, 1200]]) {
+              if (playbackAbort) break;
+              renderChrome(title);
+              await sleep(ms / speed);
+            }
+            continue;
+          }
+          setKeyboardOpen(true);
+          updateComposerDisplay("", "", true);
+          await sleep(300 / speed);
+          let text = "";
+          for (const { ch, letters } of typingSteps(item)) {
+            let py = "";
+            for (const lt of letters) {
+              if (playbackAbort) break;
+              py += lt;
+              showKeyPopup(lt.toUpperCase());
+              playKeySound();
+              updateComposerDisplay(text, py, true);
+              await sleep(85 / speed);
+            }
+            if (playbackAbort) break;
+            text += ch;
+            updateComposerDisplay(text, "", true);
+            await sleep(170 / speed);
+          }
+          await sleep(1500 / speed); // 犹豫
+          const rest = Array.from(text);
+          while (rest.length && !playbackAbort) {
+            rest.pop();
+            showKeyPopup("BACK");
+            playKeySound();
+            updateComposerDisplay(rest.join(""), "", true);
+            await sleep(110 / speed);
+          }
+          await sleep(900 / speed);
+          const next = state.script[i + 1];
+          if (!(next && next.sender === "right" && next.msgType === "text")) {
+            updateComposerDisplay("", "", false);
+            setKeyboardOpen(false);
+          }
+          continue;
+        }
+
+        if (item.msgType === "voice") {
+          setKeyboardOpen(false);
+          const clip = await getAudio(item.audioId);
+          container.insertAdjacentHTML("beforeend", `<div>${buildEventDomHtml(item, i, true)}</div>`);
+          const row = container.lastElementChild;
+          playMsgPopSound(item.sender === "left");
+          for (const st of voiceSteps(item)) {
+            if (playbackAbort) break;
+            if (st.start) startClip(clip, false);
+            row.innerHTML = buildEventDomHtml({ ...item, wave: st.wave, showText: st.showText }, i, false);
+            scrollMessagesBottom();
+            await sleep(st.start || st.wave >= 0 ? st.dur : st.dur / speed);
+          }
+          stopClips();
+          continue;
+        }
+
+        if (item.kind === "claim") {
+          const target = state.script.find(x => x.id === item.target);
+          if (!target) continue;
+          setKeyboardOpen(false);
+          await sleep(500 / speed);
+          if (target.sender === "left") {
+            const page = document.getElementById("wxCallOverlay");
+            const peer = await loadImg(peerOf(target).avatar);
+            page.classList.remove("hidden");
+            for (const st of claimPageSteps(target)) {
+              if (playbackAbort) break;
+              drawClaimPage(page.getContext("2d"), st, peer);
+              if (st.sound === "key") playKeySound(); else if (st.sound) playMsgPopSound(true);
+              await sleep(st.dur / speed);
+            }
+            page.classList.add("hidden");
+          } else {
+            playMsgPopSound(true);
+          }
+          if (playbackAbort) break;
+          renderMessages(state.script.slice(0, i + 1));
+          scrollMessagesBottom();
+          await sleep(900 / speed);
+          continue;
+        }
+
+        if (item.kind === "call") {
+          setKeyboardOpen(false);
+          await runCallOverlay(item, speed);
+          if (playbackAbort) break;
+          container.insertAdjacentHTML("beforeend", buildEventDomHtml(item, i, true));
+          playMsgPopSound(item.sender === "left");
+          scrollMessagesBottom();
+          await sleep(650 / speed);
+          continue;
+        }
+
+        // 对方发送消息：顶部切换“对方正在输入...”
+        if (item.sender === "left") {
+          setKeyboardOpen(false);
+          updateComposerDisplay("", "", false);
+          renderChrome(typingTitle());
+          const waitMs = Math.min(2200, Math.max(950, (item.content ? item.content.length * 70 : 1000))) / speed;
+          await sleep(waitMs);
+          if (playbackAbort) break;
+
+          renderChrome();
+          container.insertAdjacentHTML("beforeend", buildEventDomHtml(item, i, true));
+          playMsgPopSound(true);
+          scrollMessagesBottom();
+          await sleep(700 / speed);
+          continue;
+        }
+
+        // 我发送消息：区分“26键拼音打字”与“打开表情包面板发送”
+        if (item.sender === "right") {
+          if (messageLabel(item)) {
+            setKeyboardOpen(false);
+            toggleWxDrawer("more");
+            await sleep(700 / speed);
+            closeWxDrawers();
+            if (item.msgType === "transfer" || item.msgType === "redpacket") {
+              const page = document.getElementById("wxCallOverlay");
+              const peer = await loadImg(peerOf(item).avatar);
+              page.classList.remove("hidden");
+              for (const st of moneyPageSteps(item)) {
+                if (playbackAbort) break;
+                drawMoneyPage(page.getContext("2d"), st, peer);
+                if (st.sound) playKeySound();
+                await sleep(st.dur / speed);
+              }
+              page.classList.add("hidden");
+            }
+            if (playbackAbort) break;
+            container.insertAdjacentHTML("beforeend", buildEventDomHtml(item, i, true));
+            playMsgPopSound(false);
+            scrollMessagesBottom();
+            await sleep(900 / speed);
+          } else if (item.msgType === "sticker") {
+            setKeyboardOpen(false);
+            toggleWxDrawer("emoji");
+            switchDrawerSubTab("sticker");
+            await sleep(550 / speed);
+            if (playbackAbort) break;
+
+            closeWxDrawers();
+            container.insertAdjacentHTML("beforeend", buildEventDomHtml(item, i, true));
+            playMsgPopSound(false);
+            scrollMessagesBottom();
+            await sleep(700 / speed);
+          } else if (item.msgType === "text") {
+            setKeyboardOpen(true);
+            updateComposerDisplay("", "", true);
+            await sleep(250 / speed);
+
+            const steps = typingSteps(item);
+            let committed = "";
+
+            for (let c = 0; c < steps.length; c++) {
+              if (playbackAbort) break;
+              const { ch, letters } = steps[c];
+              let curPinyin = "";
+              document.getElementById("imeCand1").textContent = ch;
+              document.getElementById("imeCand2").textContent = (steps[c + 1] || {}).ch || "的";
+              document.getElementById("imeCand3").textContent = "！";
+
+              for (const lt of letters) {
+                if (playbackAbort) break;
+                curPinyin += lt;
+                showKeyPopup(lt.toUpperCase());
+                playKeySound();
+                updateComposerDisplay(committed, curPinyin, true);
+                await sleep(85 / speed);
+              }
+
+              await sleep(110 / speed);
+              committed += ch;
+              updateComposerDisplay(committed, "", true);
+              await sleep(60 / speed);
+            }
+
+            if (playbackAbort) break;
+            await sleep(180 / speed);
+            showKeyPopup("SEND");
+            playKeySound();
+            await sleep(110 / speed);
+
+            updateComposerDisplay("", "", true);
+            container.insertAdjacentHTML("beforeend", buildEventDomHtml(item, i, true));
+            playMsgPopSound(false);
+            scrollMessagesBottom();
+
+            const nextIsMyText = nextItem && nextItem.kind === "msg" && nextItem.sender === "right" && nextItem.msgType === "text";
+            if (!nextIsMyText) {
+              await sleep(220 / speed);
+              updateComposerDisplay("", "", false);
+              setKeyboardOpen(false);
+            }
+            await sleep(650 / speed);
+          }
+        }
+      }
+
+      if (!playbackAbort) {
+        document.getElementById("purePlayStatusLabel").textContent = "演示完成";
+        await sleep(1200);
+      }
+      stopDynamicPlayback();
+    }
+
+    function stopDynamicPlayback() {
+      playbackAbort = true;
+      isPlaying = false;
+      stopClips();
+      hideKeyPopup();
+      setKeyboardOpen(false);
+      closeWxDrawers();
+      document.getElementById("wxCallOverlay").classList.add("hidden");
+      updateComposerDisplay("", "", false);
+      renderChrome();
+      renderMessages(state.script);
+
+      document.getElementById("appHeader").classList.remove("hidden");
+      document.getElementById("editorSection").classList.remove("hidden");
+      document.getElementById("previewControlBar").classList.remove("hidden");
+      document.getElementById("purePlayFloatingBar").classList.add("hidden");
+      document.getElementById("purePlayFloatingBar").classList.remove("flex");
+      document.getElementById("purePlayStatusLabel").textContent = "正在演示...";
+    }
+
+    // ==========================================
+    // 8. 导出 MP4 视频（优先 video/mp4 封装）与保存长图
+    // ==========================================
+    function cancelVideoRender() {
+      videoAbort = true;
+      document.getElementById("videoRenderOverlay").classList.add("hidden");
+      document.getElementById("videoRenderOverlay").classList.remove("flex");
+      showToast("已取消导出");
+    }
+
+    function loadImg(src) {
+      return new Promise(res => {
+        if (!src) return res(null);
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => res(img);
+        img.onerror = () => res(null);
+        img.src = src;
+      });
+    }
+
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function wrapLines(ctx, text, maxW) {
+      const lines = [];
+      for (const para of String(text || "").split("\n")) {
+        let cur = "";
+        for (const ch of Array.from(para)) {
+          const test = cur + ch;
+          if (ctx.measureText(test).width > maxW && cur.length > 0) {
+            lines.push(cur);
+            cur = ch;
+          } else {
+            cur = test;
+          }
+        }
+        lines.push(cur);
+      }
+      return lines;
+    }
+
+    async function exportMp4Video() {
+      if (!state.script.length) return showToast("请先添加剧本内容");
+      if (typeof MediaRecorder === "undefined") {
+        return showToast("当前浏览器不支持视频导出，请点击“播放演示”后使用手机录屏");
+      }
+
+      const overlay = document.getElementById("videoRenderOverlay");
+      const progText = document.getElementById("videoProgressText");
+      const progBar = document.getElementById("videoProgressBar");
+      videoAbort = false;
+      closeVideoResult();
+      // 必须在点击的瞬间启动音频，否则手机浏览器会静音
+      recordDest = null;
+      if (soundEnabled) {
+        try { recordDest = ensureAudio().createMediaStreamDestination(); } catch (e) {}
+      }
+      overlay.classList.remove("hidden");
+      overlay.classList.add("flex");
+      progBar.style.width = "5%";
+      progText.textContent = "正在准备 MP4 编码与素材...";
+
+      try {
+        const W = 720;
+        const H = 1280;
+        const canvas = document.createElement("canvas");
+        canvas.width = W;
+        canvas.height = H;
+        const ctx = canvas.getContext("2d");
+
+        const leftImg = await loadImg(state.leftAvatar);
+        const rightImg = await loadImg(state.rightAvatar);
+        const wallImg = await loadImg(state.wallpaper);
+        const lockImg = await loadImg(state.lockWall || state.wallpaper);
+        const roleImgs = {};
+        for (const m of groupMembers()) roleImgs[m.id] = await loadImg(m.avatar);
+        const imgOf = x => (state.group && (roleImgs[x.who] || roleImgs[(groupMembers()[0] || {}).id])) || leftImg;
+        const stickerImgs = {};
+        for (const st of state.stickers) {
+          stickerImgs[st.id] = await loadImg(st.src);
+        }
+
+        for (const n of PLUS_PAGES[0]) ICON_IMGS[n] = await loadImg(iconSrc(n));
+        const photos = {};
+        const clips = {};
+        const ringtone = await getAudio(state.ringtoneId);
+        for (const it of state.script) {
+          if (it.msgType === "image") photos[it.id] = await loadImg(it.src);
+          if (it.audioId) clips[it.audioId] = await getAudio(it.audioId);
+        }
+
+        // 优先尝试 MP4 封装
+        const mp4Candidates = [
+          "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
+          "video/mp4;codecs=avc1",
+          "video/mp4"
+        ];
+        const fallbackCandidates = [
+          "video/webm;codecs=vp9,opus",
+          "video/webm;codecs=vp8,opus",
+          "video/webm"
+        ];
+
+        const supportedMp4 = mp4Candidates.find(m => MediaRecorder.isTypeSupported(m));
+        const chosenMime = supportedMp4 || fallbackCandidates.find(m => MediaRecorder.isTypeSupported(m)) || "";
+        const isMp4 = chosenMime.includes("mp4");
+
+        const stream = canvas.captureStream(30);
+        if (recordDest) recordDest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
+        const recorder = chosenMime
+          ? new MediaRecorder(stream, { mimeType: chosenMime, videoBitsPerSecond: 3800000 })
+          : new MediaRecorder(stream);
+
+        const chunks = [];
+        recorder.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+        const stoppedPromise = new Promise(r => { recorder.onstop = r; });
+        // 垫一条静音底轨，避免没有音效时音轨中断、声画不同步
+        let silence = null;
+        if (recordDest) {
+          silence = audioCtx.createOscillator();
+          const mute = audioCtx.createGain();
+          mute.gain.value = 0;
+          silence.connect(mute);
+          mute.connect(recordDest);
+          silence.start();
+        }
+        recorder.start();
+
+        const speed = state.speed || 1;
+        const frames = [];
+        let shownItems = [];
+
+        frames.push({ dur: 350 / speed, items: [...shownItems], title: chatTitle(), kb: false, committed: "", pinyin: "", activeKey: "", callState: null });
+
+        const idle = () => ({ items: shownItems, title: chatTitle(), kb: false, committed: "", pinyin: "", activeKey: "", callState: null });
+        if (state.lockOn) {
+          for (const st of LOCK_STEPS) frames.push({ ...idle(), lock: st, dur: st.dur / speed, sound: st.sound });
+        }
+
+        for (let i = 0; i < state.script.length; i++) {
+          const item = state.script[i];
+          const next = state.script[i + 1];
+
+          if (item.kind === "recall") {
+            frames.push({ ...idle(), dur: 1500 / speed });
+            shownItems = shownItems.map(x => x.id === item.target ? recallNotice(x) : x);
+            frames.push({ ...idle(), dur: 900 / speed });
+          } else if (item.msgType === "draft") {
+            if (item.sender === "left") {
+              for (const [title, ms] of [[typingTitle(), 1800], [chatTitle(), 900], [typingTitle(), 1200], [chatTitle(), 1200]]) {
+                frames.push({ ...idle(), title, dur: ms / speed });
+              }
+              continue;
+            }
+            const typing = extra => frames.push({ ...idle(), kb: true, ...extra, dur: extra.dur / speed });
+            typing({ dur: 300 });
+            let text = "";
+            const steps = typingSteps(item);
+            steps.forEach(({ ch, letters }, c) => {
+              const cands = [ch, (steps[c + 1] || {}).ch || "的", "！"];
+              let py = "";
+              for (const lt of letters) {
+                py += lt;
+                typing({ committed: text, pinyin: py, activeKey: lt.toUpperCase(), cands, sound: "key", dur: 85 });
+              }
+              text += ch;
+              typing({ committed: text, dur: 170 });
+            });
+            typing({ committed: text, dur: 1500 });
+            const rest = Array.from(text);
+            while (rest.length) {
+              rest.pop();
+              typing({ committed: rest.join(""), activeKey: "BACK", sound: "key", dur: 110 });
+            }
+            typing({ dur: 900 });
+          } else if (item.msgType === "voice") {
+            const at = shownItems.length;
+            const clip = clips[item.audioId];
+            voiceSteps(item).forEach((st, n) => {
+              const view = { ...item, wave: st.wave, showText: st.showText };
+              shownItems = [...shownItems.slice(0, at), view];
+              const playing = st.wave >= 0;
+              frames.push({ ...idle(), keepAudio: playing, clip, sound: n === 0 ? (item.sender === "left" ? "in" : "out") : (st.start ? "talk" : ""), dur: playing ? st.dur : st.dur / speed });
+            });
+          } else if (item.kind === "claim") {
+            const target = state.script.find(x => x.id === item.target);
+            if (!target) continue;
+            const common = { items: shownItems, title: chatTitle(), kb: false, committed: "", pinyin: "", activeKey: "", callState: null };
+            frames.push({ ...common, dur: 500 / speed });
+            if (target.sender === "left") {
+              for (const st of claimPageSteps(target)) frames.push({ ...common, page: st, dur: st.dur / speed, sound: st.sound });
+            }
+            shownItems = shownItems.map(x => x.id === target.id ? { ...x, claimed: true } : x);
+            shownItems.push(displayItem(item, state.script));
+            frames.push({ ...common, items: shownItems, sound: target.sender === "left" ? "" : "in", dur: 900 / speed });
+          } else if (item.kind === "time" || item.kind === "system") {
+            shownItems = [...shownItems, item];
+            frames.push({ dur: 600 / speed, items: shownItems, title: chatTitle(), kb: false, committed: "", pinyin: "", activeKey: "", callState: null });
+          } else if (item.kind === "call") {
+            const base = { sender: item.sender, kind: item.callKind, who: item.who };
+            const common = { items: shownItems, title: chatTitle(), kb: false, committed: "", pinyin: "", activeKey: "" };
+            for (let t = 0; t < (item.ringSec || 2) * 2; t++) {
+              const sound = ringtone ? (t === 0 ? "ringtone" : "") : (t % 3 === 0 ? "ring" : "");
+              frames.push({ ...common, dur: 500 / speed, sound, callState: { ...base, phase: "ring" } });
+            }
+            for (let sec = 0; sec <= (item.talkSec || 4); sec++) {
+              const clip = clips[item.audioId];
+              frames.push({ ...common, dur: clip ? 1000 : 1000 / speed, sound: sec === 0 ? "talk" : "", clip, callState: { ...base, phase: "talk", sec } });
+            }
+            shownItems = [...shownItems, item];
+            frames.push({ sound: item.sender === "left" ? "in" : "out", dur: 650 / speed, items: shownItems, title: chatTitle(), kb: false, committed: "", pinyin: "", activeKey: "", callState: null });
+          } else if (item.sender === "left") {
+            frames.push({
+              dur: Math.min(2000, Math.max(950, (item.content ? item.content.length * 65 : 1000))) / speed,
+              items: shownItems,
+              title: typingTitle(),
+              kb: false,
+              committed: "",
+              pinyin: "",
+              activeKey: "",
+              callState: null
+            });
+            shownItems = [...shownItems, item];
+            frames.push({ sound: "in", dur: 700 / speed, items: shownItems, title: chatTitle(), kb: false, committed: "", pinyin: "", activeKey: "", callState: null });
+          } else if (item.sender === "right") {
+            if (messageLabel(item)) {
+              const common = { items: shownItems, title: chatTitle(), kb: false, committed: "", pinyin: "", activeKey: "", callState: null };
+              frames.push({ ...common, plus: true, dur: 700 / speed });
+              if (item.msgType === "transfer" || item.msgType === "redpacket") {
+                for (const st of moneyPageSteps(item)) frames.push({ ...common, page: st, dur: st.dur / speed, sound: st.sound });
+              }
+              shownItems = [...shownItems, item];
+              frames.push({ ...common, items: shownItems, sound: "out", dur: 900 / speed });
+            } else if (item.msgType === "sticker") {
+              frames.push({ dur: 550 / speed, items: shownItems, title: chatTitle(), kb: false, drawer: true, committed: "", pinyin: "", activeKey: "", callState: null });
+              shownItems = [...shownItems, item];
+              frames.push({ sound: "out", dur: 700 / speed, items: shownItems, title: chatTitle(), kb: false, committed: "", pinyin: "", activeKey: "", callState: null });
+            } else if (item.msgType === "text") {
+              frames.push({ dur: 220 / speed, items: shownItems, title: chatTitle(), kb: true, committed: "", pinyin: "", activeKey: "", callState: null });
+              const steps = typingSteps(item);
+              let committed = "";
+
+              for (let c = 0; c < steps.length; c++) {
+                const { ch, letters } = steps[c];
+                const cands = [ch, (steps[c + 1] || {}).ch || "的", "！"];
+                let pyCur = "";
+                for (const lt of letters) {
+                  pyCur += lt;
+                  frames.push({ dur: 85 / speed, items: shownItems, title: chatTitle(), kb: true, committed, pinyin: pyCur, activeKey: lt.toUpperCase(), cands, sound: "key", callState: null });
+                }
+                committed += ch;
+                frames.push({ dur: 170 / speed, items: shownItems, title: chatTitle(), kb: true, committed, pinyin: "", activeKey: "", cands, callState: null });
+              }
+
+              frames.push({ dur: 160 / speed, items: shownItems, title: chatTitle(), kb: true, committed, pinyin: "", activeKey: "SEND", sound: "key", callState: null });
+              shownItems = [...shownItems, item];
+              const keepKb = !!(next && next.kind === "msg" && next.sender === "right" && next.msgType === "text");
+              frames.push({ sound: "out", dur: 650 / speed, items: shownItems, title: chatTitle(), kb: keepKb, committed: "", pinyin: "", activeKey: "", callState: null });
+            }
+          }
+        }
+
+        frames.push({ dur: 1100, items: shownItems, title: chatTitle(), kb: false, committed: "", pinyin: "", activeKey: "", callState: null });
+
+        const FONT = "-apple-system, BlinkMacSystemFont, PingFang SC, sans-serif";
+
+        function drawTail(isRight, edgeX, y, color) {
+          const d = isRight ? 1 : -1;
+          ctx.fillStyle = color || tone(isRight ? "#95EC69" : "#FFFFFF");
+          ctx.beginPath();
+          ctx.moveTo(edgeX - d, y + 26);
+          ctx.lineTo(edgeX + d * 11, y + 37);
+          ctx.lineTo(edgeX - d, y + 48);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        function drawCircle(x, y, r) {
+          ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
+        }
+
+        function drawFooterIcons(top, typing) {
+          const cy = top + 50;
+          ctx.strokeStyle = tone("#191919");
+          ctx.fillStyle = tone("#191919");
+          ctx.lineWidth = 3;
+          // 语音
+          drawCircle(44, cy, 25);
+          ctx.beginPath(); ctx.arc(34, cy, 3.5, 0, Math.PI * 2); ctx.fill();
+          [11, 20].forEach(r => { ctx.beginPath(); ctx.arc(34, cy, r, -0.75, 0.75); ctx.stroke(); });
+          // 笑脸
+          const sx = typing ? W - 182 : W - 100;
+          drawCircle(sx, cy, 25);
+          ctx.beginPath(); ctx.arc(sx, cy + 2, 12, 0.35, Math.PI - 0.35); ctx.stroke();
+          [-8, 8].forEach(dx => { ctx.beginPath(); ctx.arc(sx + dx, cy - 7, 3, 0, Math.PI * 2); ctx.fill(); });
+          // 加号
+          if (!typing) {
+            drawCircle(W - 40, cy, 25);
+            ctx.beginPath();
+            ctx.moveTo(W - 54, cy); ctx.lineTo(W - 26, cy);
+            ctx.moveTo(W - 40, cy - 14); ctx.lineTo(W - 40, cy + 14);
+            ctx.stroke();
+          }
+        }
+
+        function drawKey(x, y, w, label, bg, color = "#111827", size = 30) {
+          ctx.fillStyle = "rgba(0,0,0,0.3)";
+          roundRect(ctx, x, y + 2, w, 76, 10); ctx.fill();
+          const key = bg === "#FFFFFF" && label !== "发送";
+          ctx.fillStyle = state.dark && key ? "#6A6A6A" : (bg === "#AEB4BE" ? tone(bg) : bg);
+          roundRect(ctx, x, y, w, 76, 10); ctx.fill();
+          ctx.fillStyle = color === "#FFFFFF" ? color : (state.dark && color === "#64748B" ? "#DDDDDD" : tone(color));
+          ctx.font = `${size}px ${FONT}`;
+          ctx.textAlign = "center";
+          ctx.fillText(label, x + w / 2, y + 38 + size * 0.36);
+        }
+
+        function drawKeyboard(f, top, h) {
+          ctx.fillStyle = tone("#D1D5DB");
+          ctx.fillRect(0, top, W, h);
+
+          // 候选词条
+          if (f.cands && f.pinyin) {
+            ctx.font = `28px ${FONT}`;
+            ctx.textAlign = "center";
+            ctx.fillStyle = "#059669";
+            ctx.fillText(f.cands[0], 120, top + 40);
+            ctx.fillStyle = "#334155";
+            ctx.fillText(f.cands[1], 360, top + 40);
+            ctx.fillText(f.cands[2], 600, top + 40);
+          }
+
+          let popup = null;
+          const rows = [["QWERTYUIOP", 14, 62], ["ASDFGHJKL", 49, 152], ["ZXCVBNM", 119, 242]];
+          rows.forEach(([keys, x0, dy]) => {
+            Array.from(keys).forEach((k, i) => {
+              const x = x0 + i * 70;
+              drawKey(x, top + dy, 62, k, f.activeKey === k ? "#9CA3AF" : "#FFFFFF");
+              if (f.activeKey === k) popup = { k, x: x + 31, y: top + dy };
+            });
+          });
+
+          drawKey(14, top + 242, 90, "⇧", "#AEB4BE");
+          drawKey(616, top + 242, 90, "⌫", f.activeKey === "BACK" ? "#FFFFFF" : "#AEB4BE");
+          drawKey(14, top + 332, 100, "123", "#AEB4BE", "#111827", 25);
+          drawKey(122, top + 332, 80, "🌐", "#AEB4BE", "#111827", 28);
+          drawKey(210, top + 332, 340, "空格", "#FFFFFF", "#64748B", 24);
+          drawKey(558, top + 332, 148, "发送", f.activeKey === "SEND" ? "#059669" : "#07C160", "#FFFFFF", 25);
+
+          ctx.fillStyle = tone("#191919");
+          roundRect(ctx, W / 2 - 120, top + h - 18, 240, 8, 4); ctx.fill();
+
+          // 按键放大气泡
+          if (popup) {
+            ctx.save();
+            ctx.shadowColor = "rgba(0,0,0,0.25)";
+            ctx.shadowBlur = 18;
+            ctx.fillStyle = "#FFFFFF";
+            roundRect(ctx, popup.x - 42, popup.y - 108, 84, 104, 16); ctx.fill();
+            ctx.restore();
+            ctx.fillStyle = "#111827";
+            ctx.font = `46px ${FONT}`;
+            ctx.textAlign = "center";
+            ctx.fillText(popup.k.toLowerCase(), popup.x, popup.y - 40);
+          }
+        }
+
+        function drawStickerDrawer(top, h) {
+          ctx.fillStyle = tone("#F7F7F7");
+          ctx.fillRect(0, top, W, h);
+          ctx.fillStyle = tone("#DCDCDC");
+          ctx.fillRect(0, top, W, 1);
+          state.stickers.slice(0, 8).forEach((st, i) => {
+            const x = 30 + (i % 4) * 170;
+            const yy = top + 30 + Math.floor(i / 4) * 170;
+            ctx.fillStyle = tone("#FFFFFF");
+            roundRect(ctx, x, yy, 150, 150, 16); ctx.fill();
+            if (stickerImgs[st.id]) ctx.drawImage(stickerImgs[st.id], x + 15, yy + 15, 120, 120);
+          });
+        }
+
+        function renderCanvasFrame(f) {
+          ctx.fillStyle = tone("#EDEDED");
+          ctx.fillRect(0, 0, W, H);
+          if (wallImg) ctx.drawImage(wallImg, 0, 0, W, H);
+
+          const kbH = f.kb ? 445 : 0;
+          const drawerH = f.drawer ? 380 : (f.plus ? 420 : 0);
+          const footH = f.kb || drawerH ? 104 : 128;
+          const footTop = H - kbH - drawerH - footH;
+          const topH = 146;
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(0, topH, W, footTop - topH);
+          ctx.clip();
+
+          ctx.font = "28px -apple-system, BlinkMacSystemFont, PingFang SC, sans-serif";
+          const blocks = f.items.map(it => {
+            if (it.kind === "time" || it.kind === "system") return { it, h: 52 };
+            if (it.kind === "msg" && it.msgType === "sticker") return { it, h: 220 };
+            if (it.kind === "call") return { it, h: 102 };
+            if (CARD_TYPES.includes(it.msgType)) return { it, h: cardHeight(it) + 26 };
+            if (it.msgType === "voice") {
+              const v = voiceCanvas(it, it.wave, it.showText);
+              return { it, v, h: v.height + 26 };
+            }
+            if (it.msgType === "image") return { it, h: Math.max(74, imageBox(it).h) + 26 };
+            const lines = wrapLines(ctx, it.content || "", 430);
+            return { it, lines, bh: Math.max(74, lines.length * 40 + 34), h: Math.max(74, lines.length * 40 + 34) + 26 };
+          });
+
+          const nameH = b => state.group && b.it.sender === "left" ? 30 : 0;
+          blocks.forEach(b => { b.h += nameH(b); });
+          const totalH = blocks.reduce((s, b) => s + b.h, 28);
+          let y = totalH > (footTop - topH) ? footTop - totalH : topH + 24;
+
+          for (const b of blocks) {
+            const it = b.it;
+            if (it.kind === "time" || it.kind === "system") {
+              ctx.font = "22px -apple-system, PingFang SC, sans-serif";
+              ctx.fillStyle = "#888888";
+              ctx.textAlign = "center";
+              ctx.fillText(it.content, W / 2, y + 30);
+              y += b.h;
+              continue;
+            }
+
+            const isRight = it.sender === "right";
+            const avSize = 74;
+            const avX = isRight ? W - 24 - avSize : 24;
+
+            ctx.save();
+            roundRect(ctx, avX, y, avSize, avSize, 8);
+            ctx.clip();
+            const av = isRight ? rightImg : imgOf(it);
+            if (av) ctx.drawImage(av, avX, y, avSize, avSize);
+            else { ctx.fillStyle = isRight ? "#F59E0B" : "#334155"; ctx.fillRect(avX, y, avSize, avSize); }
+            ctx.restore();
+
+            const rowTop = y;
+            if (nameH(b)) {
+              ctx.font = "22px -apple-system, PingFang SC, sans-serif";
+              ctx.fillStyle = "#888888";
+              ctx.textAlign = "left";
+              ctx.fillText(peerOf(it).name, avX + avSize + 18, y + 20);
+              y += 30;
+            }
+            if (it.msgType === "voice") {
+              const vx = isRight ? avX - 18 - 430 : avX + avSize + 18;
+              ctx.drawImage(b.v, vx, y);
+              drawTail(isRight, isRight ? vx + 430 : vx, y);
+            } else if (CARD_TYPES.includes(it.msgType)) {
+              const cardX = isRight ? avX - 18 - 430 : avX + avSize + 18;
+              ctx.drawImage(cardCanvas(it), cardX, y);
+              if (it.msgType === "transfer" || it.msgType === "redpacket") {
+                drawTail(isRight, isRight ? cardX + 430 : cardX, y, it.claimed ? "#F8D9B5" : "#EDA150");
+              }
+            } else if (it.msgType === "image") {
+              const sz = imageBox(it);
+              if (photos[it.id]) ctx.drawImage(photos[it.id], isRight ? avX - 18 - sz.w : avX + avSize + 18, y, sz.w, sz.h);
+            } else if (it.kind === "msg" && it.msgType === "sticker") {
+              const sImg = stickerImgs[it.stickerId];
+              const sx = isRight ? avX - 18 - 190 : avX + avSize + 18;
+              if (sImg) ctx.drawImage(sImg, sx, y, 190, 190);
+            } else if (it.kind === "call") {
+              const cw = 320;
+              const ch = 74;
+              const cx = isRight ? avX - 18 - cw : avX + avSize + 18;
+              ctx.fillStyle = tone(isRight ? "#95EC69" : "#FFFFFF");
+              roundRect(ctx, cx, y, cw, ch, 10);
+              ctx.fill();
+              drawTail(isRight, isRight ? cx + cw : cx, y);
+              ctx.fillStyle = isRight ? "#111111" : tone("#191919");
+              ctx.font = "26px -apple-system, PingFang SC, sans-serif";
+              ctx.textAlign = "left";
+              ctx.fillText(`通话时长 ${formatDurationMMSS(it.talkSec)}`, cx + 24, y + 46);
+            } else {
+              ctx.font = "28px -apple-system, PingFang SC, sans-serif";
+              const maxW = Math.max(...b.lines.map(l => ctx.measureText(l).width), 36);
+              const bw = Math.min(476, maxW + 44);
+              const bx = isRight ? avX - 18 - bw : avX + avSize + 18;
+              ctx.fillStyle = tone(isRight ? "#95EC69" : "#FFFFFF");
+              roundRect(ctx, bx, y, bw, b.bh, 10);
+              ctx.fill();
+              drawTail(isRight, isRight ? bx + bw : bx, y);
+
+              ctx.fillStyle = isRight ? "#111111" : tone("#191919");
+              ctx.textAlign = "left";
+              b.lines.forEach((ln, li) => ctx.fillText(ln, bx + 22, y + 46 + li * 40));
+            }
+            y = rowTop + b.h;
+          }
+          ctx.restore();
+
+          // 顶部栏
+          ctx.fillStyle = tone("#EDEDED");
+          ctx.fillRect(0, 0, W, topH);
+          ctx.fillStyle = tone("#DCDCDC");
+          ctx.fillRect(0, topH - 1, W, 1);
+
+          ctx.fillStyle = tone("#191919");
+          ctx.font = "bold 24px -apple-system, sans-serif";
+          ctx.textAlign = "left";
+          ctx.fillText(state.statusTime, 34, 42);
+          ctx.textAlign = "right";
+          ctx.fillText(`5G  ${state.battery}%`, W - 34, 42);
+
+          ctx.font = "bold 31px -apple-system, PingFang SC, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(f.title, W / 2, 112);
+
+          // 底部输入框
+          ctx.fillStyle = tone("#F7F7F7");
+          ctx.fillRect(0, footTop, W, footH);
+          ctx.fillStyle = tone("#DCDCDC");
+          ctx.fillRect(0, footTop, W, 1);
+
+          drawFooterIcons(footTop, !!(f.committed || f.pinyin));
+          const boxX = 88;
+          const boxW = (f.committed || f.pinyin) ? W - 310 : W - 220;
+          ctx.fillStyle = tone("#FFFFFF");
+          roundRect(ctx, boxX, footTop + 16, boxW, 68, 12);
+          ctx.fill();
+
+          if (f.committed || f.pinyin) {
+            ctx.font = "28px -apple-system, PingFang SC, sans-serif";
+            ctx.textAlign = "left";
+            ctx.fillStyle = tone("#191919");
+            ctx.fillText(f.committed, boxX + 18, footTop + 59);
+            const cw = ctx.measureText(f.committed).width;
+            if (f.pinyin) {
+              ctx.fillStyle = "#059669";
+              ctx.fillText(f.pinyin, boxX + 20 + cw, footTop + 59);
+            }
+            ctx.fillStyle = "#07C160";
+            roundRect(ctx, W - 140, footTop + 20, 116, 60, 10);
+            ctx.fill();
+            ctx.fillStyle = "#FFFFFF";
+            ctx.font = "bold 25px -apple-system, PingFang SC, sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText("发送", W - 82, footTop + 58);
+          }
+
+          // iOS 浅色 26 键键盘
+          if (f.kb) drawKeyboard(f, H - kbH, kbH);
+          if (f.drawer) drawStickerDrawer(H - drawerH, drawerH);
+          if (f.plus) drawPlusPanel(ctx, H - drawerH, drawerH);
+          if (f.page) (f.page.claim ? drawClaimPage : drawMoneyPage)(ctx, f.page, imgOf(f.page));
+          if (f.lock) drawLock(ctx, f.lock, imgOf(state.script.find(x => x.sender === "left" && x.msgType !== "draft") || {}), lockImg);
+
+          // 全屏通话层渲染
+          if (f.callState) drawCallScreen(ctx, f.callState, imgOf(f.callState));
+        }
+
+        for (let t = 0; t < frames.length; t++) {
+          if (videoAbort) {
+            recorder.stop();
+            stopClips();
+            recordDest = null;
+            return;
+          }
+          const pct = Math.round(((t + 1) / frames.length) * 100);
+          progBar.style.width = `${pct}%`;
+          progText.textContent = `正在渲染动态画面 (${pct}%)`;
+          const f = frames[t];
+          if (!f.callState && !f.keepAudio) stopClips();
+          renderCanvasFrame(f);
+          if (f.sound === "ringtone") startClip(ringtone, true);
+          else if (f.sound === "talk") { stopClips(); startClip(f.clip, false); }
+          else if (f.sound === "ring") playRingSound();
+          else if (f.sound === "key") playKeySound();
+          else if (f.sound) playMsgPopSound(f.sound === "in");
+          // 静止画面也要持续重绘，否则部分手机录出来的时长会变短
+          const end = performance.now() + f.dur;
+          while (performance.now() < end && !videoAbort) {
+            await sleep(Math.min(33, Math.max(0, end - performance.now())));
+            renderCanvasFrame(f);
+          }
+        }
+
+        recorder.stop();
+        await stoppedPromise;
+        if (silence) silence.stop();
+
+        const ext = isMp4 ? "mp4" : "webm";
+        const blob = new Blob(chunks, { type: chosenMime || "video/webm" });
+        const safeName = (state.title || "微信视频").replace(/[\\/:*?"<>|]/g, "_");
+        const fileName = `微信动态_${safeName}_${Date.now()}.${ext}`;
+
+        overlay.classList.add("hidden");
+        overlay.classList.remove("flex");
+        recordDest = null;
+        showVideoResult(blob, fileName);
+      } catch (err) {
+        console.error(err);
+        overlay.classList.add("hidden");
+        overlay.classList.remove("flex");
+        recordDest = null;
+        showToast("导出失败，请点击“播放演示”后使用手机录屏");
+      }
+    }
+
+    // 导出完成后：预览 + 一键调起系统分享（里面有“存储视频”）
+    let videoResult = null;
+
+    function canUseShare(file) {
+      const apple = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
+      return apple && !!(navigator.canShare && navigator.canShare({ files: [file] }));
+    }
+
+    function showVideoResult(blob, fileName) {
+      const file = new File([blob], fileName, { type: blob.type.split(";")[0] });
+      videoResult = { file, url: URL.createObjectURL(blob) };
+      document.getElementById("resultVideo").src = videoResult.url;
+      const canShare = canUseShare(file);
+      document.getElementById("saveAlbumBtn").textContent = canShare ? "保存到相册" : "保存视频";
+      document.getElementById("saveHint").textContent = canShare
+        ? "点按钮后，在弹出的菜单里选“存储视频”"
+        : "下载后打开手机相册查看，没有的话去“文件管理 → 下载”里找";
+      const m = document.getElementById("videoResultModal");
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+    }
+
+    async function saveVideoToAlbum() {
+      if (!videoResult) return;
+      const { file, url } = videoResult;
+      if (canUseShare(file)) {
+        try {
+          await navigator.share({ files: [file] });
+          return;
+        } catch (e) {
+          if (e.name === "AbortError") return; // 用户自己关掉了
+        }
+      }
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = file.name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      showToast("已开始下载");
+    }
+
+    function closeVideoResult() {
+      const m = document.getElementById("videoResultModal");
+      m.classList.add("hidden");
+      m.classList.remove("flex");
+      document.getElementById("resultVideo").removeAttribute("src");
+      if (videoResult) URL.revokeObjectURL(videoResult.url);
+      videoResult = null;
+    }
+
+    async function exportLongImage() {
+      const el = document.getElementById("wechat-capture");
+      try {
+        const prevR = el.style.borderRadius;
+        const prevH = el.style.height;
+        el.style.borderRadius = "0px";
+        el.style.height = "auto";
+        const canvas = await html2canvas(el, { scale: 2.5, useCORS: true, backgroundColor: tone("#EDEDED"), logging: false });
+        el.style.borderRadius = prevR;
+        el.style.height = prevH;
+
+        const a = document.createElement("a");
+        a.download = `微信长图_${(state.title || "聊天")}_${Date.now()}.png`;
+        a.href = canvas.toDataURL("image/png");
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        showToast("长图已保存！");
+      } catch (e) {
+        showToast("保存长图失败");
+      }
+    }
+
+    // ==========================================
+    // 9. 剧本时间轴编辑与弹窗
+    // ==========================================
+    function renderTimelineList() {
+      const box = document.getElementById("scriptTimelineList");
+      if (!state.script.length) {
+        box.innerHTML = `<div class="p-4 text-center text-xs text-slate-400">暂无剧本条目</div>`;
+        return;
+      }
+
+      box.innerHTML = state.script.map((item, idx) => {
+        let tag = "";
+        let text = "";
+        if (item.kind === "recall") {
+          tag = `<span class="px-1.5 py-0.5 bg-rose-100 text-rose-600 rounded text-[10px]">撤回</span>`;
+          const t = state.script.find(x => x.id === item.target);
+          text = t ? (t.content || messageLabel(t) || "表情包") : "原消息已删除";
+        } else if (item.kind === "claim") {
+          tag = `<span class="px-1.5 py-0.5 bg-orange-100 text-orange-700 rounded text-[10px]">领取</span>`;
+          const t = state.script.find(x => x.id === item.target);
+          text = t ? messageLabel(t) : "原消息已删除";
+        } else if (item.kind === "time") {
+          tag = `<span class="px-1.5 py-0.5 bg-slate-100 text-slate-500 rounded text-[10px]">时间</span>`;
+          text = item.content;
+        } else if (item.kind === "system") {
+          tag = `<span class="px-1.5 py-0.5 bg-slate-100 text-slate-500 rounded text-[10px]">系统</span>`;
+          text = item.content;
+        } else {
+          tag = item.sender === "right"
+            ? `<span class="px-1.5 py-0.5 bg-[#95EC69]/50 text-[#191919] rounded text-[10px] font-medium">我</span>`
+            : `<span class="px-1.5 py-0.5 bg-sky-50 text-sky-700 rounded text-[10px] font-medium">对方</span>`;
+
+          if (item.kind === "call") {
+            text = `[${item.callKind === "video" ? "视频通话" : "语音通话"} ${formatDurationMMSS(item.talkSec)}]`;
+          } else if (messageLabel(item)) {
+            text = messageLabel(item);
+          } else if (item.msgType === "sticker") {
+            const st = state.stickers.find(x => x.id === item.stickerId);
+            text = `[表情包] ${st ? st.name : ""}`;
+          } else {
+            text = item.content;
+          }
+        }
+
+        return `
+          <div class="px-3 py-2 flex items-center justify-between gap-2 hover:bg-slate-50 text-xs">
+            <div onclick="openEditModal(${idx})" class="flex items-center gap-2 min-w-0 flex-1 cursor-pointer">
+              ${tag}
+              <span class="truncate text-slate-700">${escapeHtml(text)}</span>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              ${(item.sender === "left" || item.sender === "right") ? `<button onclick="flipItemSender(${idx})" class="px-1.5 py-0.5 text-[11px] text-slate-500 hover:text-[#07C160] rounded cursor-pointer">⇄</button>` : ""}
+              ${(item.msgType === "transfer" || item.msgType === "redpacket") ? `<button onclick="addClaim(${item.id})" class="px-1.5 py-0.5 text-[11px] text-orange-600 cursor-pointer">领取</button>` : ""}
+              ${(item.kind === "msg" && item.msgType !== "draft") ? `<button onclick="addRecall(${item.id})" class="px-1.5 py-0.5 text-[11px] text-slate-500 cursor-pointer">撤回</button>` : ""}
+              <button onclick="moveItem(${idx}, -1)" ${idx === 0 ? "disabled" : ""} class="px-1.5 py-0.5 text-slate-500 disabled:opacity-30 cursor-pointer">↑</button>
+              <button onclick="moveItem(${idx}, 1)" ${idx === state.script.length - 1 ? "disabled" : ""} class="px-1.5 py-0.5 text-slate-500 disabled:opacity-30 cursor-pointer">↓</button>
+              <button onclick="deleteItem(${idx})" class="px-1.5 py-0.5 text-rose-500 hover:bg-rose-50 rounded cursor-pointer">×</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function flipItemSender(idx) {
+      const it = state.script[idx];
+      if (!it || (it.sender !== "left" && it.sender !== "right")) return;
+      it.sender = it.sender === "left" ? "right" : "left";
+      saveState();
+      renderAll();
+    }
+
+    function moveItem(idx, dir) {
+      const target = idx + dir;
+      if (target < 0 || target >= state.script.length) return;
+      const tmp = state.script[idx];
+      state.script[idx] = state.script[target];
+      state.script[target] = tmp;
+      saveState();
+      renderAll();
+    }
+
+    function deleteItem(idx) {
+      state.script.splice(idx, 1);
+      saveState();
+      renderAll();
+      showToast("已删除该条目");
+    }
+
+    function openEditModal(idx) {
+      if (isPlaying) return;
+      editingIdx = idx;
+      const it = state.script[idx];
+      if (!it || it.kind === "claim" || it.kind === "recall") return;
+
+      const senderRow = document.getElementById("modalSenderRow");
+      const inp = document.getElementById("modalContentInput");
+      const lbl = document.getElementById("modalContentLabel");
+      inp.disabled = false;
+      const who = document.getElementById("modalWho");
+      who.classList.toggle("hidden", !(state.group && it.sender));
+      who.innerHTML = groupMembers().map(m => `<option value="${m.id}" ${m.id === it.who ? "selected" : ""}>左侧发言人：${escapeHtml(m.name)}</option>`).join("");
+
+      if (it.kind === "time" || it.kind === "system") {
+        senderRow.classList.add("hidden");
+        lbl.textContent = "文本内容";
+        inp.value = it.content || "";
+      } else if (it.kind === "call") {
+        senderRow.classList.remove("hidden");
+        setModalSender(it.sender);
+        lbl.textContent = "通话时长（秒）";
+        inp.value = String(it.talkSec || 5);
+      } else if (messageLabel(it)) {
+        senderRow.classList.remove("hidden");
+        setModalSender(it.sender);
+        lbl.textContent = "可切换发送方或删除";
+        inp.value = messageLabel(it);
+        inp.disabled = true;
+      } else if (it.msgType === "sticker") {
+        senderRow.classList.remove("hidden");
+        setModalSender(it.sender);
+        lbl.textContent = "表情包条目（可切换发送方或删除）";
+        inp.value = "[表情包]";
+        inp.disabled = true;
+      } else {
+        senderRow.classList.remove("hidden");
+        setModalSender(it.sender);
+        lbl.textContent = "消息文字";
+        inp.value = it.content || "";
+      }
+
+      document.getElementById("editModal").classList.remove("hidden");
+      document.getElementById("editModal").classList.add("flex");
+    }
+
+    function setModalSender(side) {
+      modalSender = side;
+      const lb = document.getElementById("modalLeftBtn");
+      const rb = document.getElementById("modalRightBtn");
+      if (side === "left") {
+        lb.className = "px-3 py-1 text-xs rounded-lg border border-slate-800 bg-slate-800 text-white cursor-pointer";
+        rb.className = "px-3 py-1 text-xs rounded-lg border border-slate-200 text-slate-600 cursor-pointer";
+      } else {
+        rb.className = "px-3 py-1 text-xs rounded-lg border border-[#07C160] bg-[#95EC69] text-[#191919] font-semibold cursor-pointer";
+        lb.className = "px-3 py-1 text-xs rounded-lg border border-slate-200 text-slate-600 cursor-pointer";
+      }
+    }
+
+    function closeEditModal() {
+      document.getElementById("editModal").classList.add("hidden");
+      document.getElementById("editModal").classList.remove("flex");
+      editingIdx = -1;
+    }
+
+    function saveEditingItem() {
+      if (editingIdx < 0) return;
+      const it = state.script[editingIdx];
+      const val = document.getElementById("modalContentInput").value;
+      if (state.group && it.sender) it.who = document.getElementById("modalWho").value;
+
+      if (it.kind === "time" || it.kind === "system") {
+        if (val.trim()) it.content = val.trim();
+      } else if (it.kind === "call") {
+        it.sender = modalSender;
+        it.talkSec = Math.min(600, Math.max(1, parseInt(val) || 5));
+      } else if (it.msgType === "sticker" || messageLabel(it)) {
+        it.sender = modalSender;
+      } else {
+        it.sender = modalSender;
+        if (val.trim()) {
+          it.content = val;
+          it.customPinyin = "";
+        }
+      }
+
+      saveState();
+      renderAll();
+      closeEditModal();
+      showToast("已保存修改");
+    }
+
+    function deleteEditingItem() {
+      if (editingIdx >= 0) deleteItem(editingIdx);
+      closeEditModal();
+    }
+
+    function loadDemoScript() {
+      state.script = JSON.parse(JSON.stringify(DEMO_SCRIPT));
+      saveState();
+      renderAll();
+      showToast("已恢复示例剧本");
+    }
+
+    function clearScript() {
+      state.script = [];
+      saveState();
+      renderAll();
+      showToast("已清空剧本");
+    }
+
+    function escapeHtml(s) {
+      if (s === null || s === undefined) return "";
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function scrollMessagesBottom() {
+      const c = document.getElementById("chatMessagesContainer");
+      c.scrollTop = c.scrollHeight;
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const b = document.getElementById("toastBanner");
+      document.getElementById("toastText").textContent = msg;
+      b.classList.remove("opacity-0");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => b.classList.add("opacity-0"), 2200);
+    }
+
+
+    // SillyTavern extension bridge. Import is explicit and one-way into this independent episode.
+    window.addEventListener("message", (event) => {
+      if (event.source !== window.parent || event.origin !== location.origin) return;
+      const data = event.data || {};
+      if (data.type === "WX_STUDIO_SET_STORAGE_KEY") {
+        setEpisodeStorageKey(data.key);
+        initApp();
+      }
+      if (data.type === "WX_STUDIO_IMPORT_MESSAGES" && Array.isArray(data.messages)) {
+        const imported = data.messages.map((m, i) => {
+          const speaker = String(m.name || (m.is_user ? "我" : "对方"));
+          const sender = m.is_user ? "right" : "left";
+          const text = String(m.text || "").trim();
+          if (!text) return null;
+          return { id: Date.now() + Math.random() + i, kind: "msg", sender, msgType: "text", content: text, sourceSpeaker: speaker };
+        }).filter(Boolean);
+        if (!imported.length) return;
+        if (data.mode === "replace") state.script = imported;
+        else state.script.push(...imported);
+        if (data.characterName) state.title = String(data.characterName);
+        syncFormFromState(); saveState(); renderAll(); scrollMessagesBottom();
+        showToast(`已导入 ${imported.length} 条选中消息（仅番外）`);
+      }
+      if (data.type === "WX_STUDIO_EXPORT_SNAPSHOT") {
+        window.parent.postMessage({ type: "WX_STUDIO_SNAPSHOT", requestId: data.requestId, snapshot: JSON.parse(JSON.stringify(state)) }, "*");
+      }
+      if (data.type === "WX_STUDIO_LOAD_SNAPSHOT" && data.snapshot && typeof data.snapshot === "object") {
+        state = { ...state, ...data.snapshot,
+          stickers: Array.isArray(data.snapshot.stickers) ? data.snapshot.stickers : state.stickers,
+          script: Array.isArray(data.snapshot.script) ? data.snapshot.script : [] };
+        syncFormFromState(); saveState(); renderAll(); scrollMessagesBottom();
+        showToast("已载入独立番外");
+      }
+    });
+
+    window.addEventListener("DOMContentLoaded", () => {
+      window.parent.postMessage({ type: "WX_STUDIO_READY" }, location.origin);
+    });
+    window.onload = initApp;
+  </script>
+</body>
+</html>
